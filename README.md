@@ -10,6 +10,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 | Loading e streaming (Etapa 5) | `app/(site)/[usuario]/[tela]/loading.tsx`, `app/(site)/page.tsx` e `components/home-stream-sections.tsx` |
 | Tratamento de erros (Etapa 6) | `lib/github-username.ts`, `app/(site)/[usuario]/not-found.tsx` e `app/(site)/[usuario]/[tela]/error.tsx` |
 | Server Components (Etapa 7) | `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/page.tsx` e `app/(site)/[usuario]/[tela]/page.tsx` |
+| Busca de dados e métricas (Etapa 8) | `lib/github.ts`, `lib/metrics.ts`, `lib/wrapped-data.ts`, `lib/supabase.ts`, `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/error.tsx` e `next.config.ts` |
+
+## Dados e variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e configure no servidor `SUPABASE_URL` e `SUPABASE_SECRET_KEY`. `GITHUB_TOKEN` é opcional e aumenta a cota da REST API; nenhuma dessas variáveis deve usar o prefixo `NEXT_PUBLIC_`.
+
+O ano exibido identifica a edição do Wrapped. Seguidores, quantidade de repositórios públicos, estrelas acumuladas, linguagens e repositório em destaque são um retrato do perfil e dos repositórios no momento em que os dados foram consultados (a data fica visível na interface); não representam necessariamente o histórico daquele ano. A atividade é apresentada separadamente e considera apenas eventos públicos recentes.
+
+O GitHub limita solicitações sem autenticação a 60 por hora e solicitações autenticadas por token pessoal a 5.000 por hora. A listagem de repositórios usa paginação de até 100 resultados, e o cálculo preciso de linguagens soma os bytes retornados pelo endpoint de linguagens de cada repositório público não vazio. Repositórios vazios (`size` igual a zero) não geram uma chamada, pois não contêm bytes de código. Como a REST API não oferece uma consulta agregada de bytes para todos os repositórios, o número de chamadas ainda cresce com a quantidade de repositórios não vazios. Uma resposta de rate limit ou outra falha durante a coleta interrompe a geração e não salva métricas parciais; configure `GITHUB_TOKEN` no servidor para aumentar a cota disponível. Consulte os [limites da REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) e a [documentação de linguagens por repositório](https://docs.github.com/en/rest/repos/repos#list-languages-for-a-repository).
+
+O endpoint de eventos retorna somente eventos públicos de uma janela recente de até 30 dias e no máximo 300 registros; o ritmo exibido não representa o histórico completo do ano. Veja a [documentação de eventos públicos](https://docs.github.com/en/rest/activity/events#list-public-events-for-a-user).
 
 ## Getting Started
 

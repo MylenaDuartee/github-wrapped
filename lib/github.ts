@@ -1,0 +1,403 @@
+import "server-only";
+
+const GITHUB_API = "https://api.github.com";
+const API_VERSION = "2026-03-10";
+const PER_PAGE = 100;
+const MAX_PUBLIC_EVENTS = 300;
+
+export class GitHubApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = "GitHubApiError";
+  }
+}
+
+export class GitHubUserNotFoundError extends Error {
+  constructor() {
+    super("O perfil não foi encontrado na GitHub API.");
+    this.name = "GitHubUserNotFoundError";
+  }
+}
+
+export class GitHubRateLimitError extends GitHubApiError {
+  constructor() {
+    super(
+      "A coleta foi interrompida pelo limite de requisições da GitHub API. Nenhuma métrica parcial foi salva. Aguarde ou configure GITHUB_TOKEN no servidor e tente novamente.",
+    );
+    this.name = "GitHubRateLimitError";
+  }
+}
+
+export type GitHubProfileSnapshot = {
+  login: string;
+  name: string | null;
+  avatarUrl: string | null;
+  profileUrl: string;
+  followers: number;
+  publicRepos: number;
+};
+
+export type GitHubRepositorySnapshot = {
+  name: string;
+  fullName: string;
+  url: string;
+  description: string | null;
+  stars: number;
+  language: string | null;
+  size: number;
+};
+
+export type GitHubSnapshot = {
+  profile: GitHubProfileSnapshot;
+  repositories: GitHubRepositorySnapshot[];
+  languagesByRepository: Array<Record<string, number>>;
+  publicEvents: Array<{ createdAt: string }>;
+};
+
+type JsonResponse<T> = {
+  data: T;
+  headers: Headers;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readNumber(value: unknown, field: string) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new GitHubApiError(`A GitHub API retornou um campo inválido: ${field}.`);
+  }
+
+  return value;
+}
+
+async function requestJson<T>(path: string): Promise<JsonResponse<T>> {
+  const headers = new Headers({
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": API_VERSION,
+    "User-Agent": "github-wrapped",
+  });
+  const token = process.env.GITHUB_TOKEN?.trim();
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${GITHUB_API}${path}`, {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new GitHubApiError(
+      "Não foi possível conectar à GitHub API. Tente novamente mais tarde.",
+    );
+  }
+
+  if (!response.ok) {
+    const rateLimitRemaining = response.headers.get("x-ratelimit-remaining");
+    const retryAfter = response.headers.get("retry-after");
+    let secondaryRateLimit = false;
+
+    if (response.status === 403 && rateLimitRemaining !== "0" && !retryAfter) {
+      const errorBody: unknown = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      secondaryRateLimit =
+        isRecord(errorBody) &&
+        typeof errorBody.message === "string" &&
+        /rate limit|abuse detection/i.test(errorBody.message);
+    }
+
+    if (
+      response.status === 429 ||
+      (response.status === 403 &&
+        (rateLimitRemaining === "0" || retryAfter !== null || secondaryRateLimit))
+    ) {
+      throw new GitHubRateLimitError();
+    }
+
+    if (response.status === 401) {
+      throw new GitHubApiError(
+        "A GitHub API rejeitou GITHUB_TOKEN. Confira a configuração no servidor.",
+        401,
+      );
+    }
+
+    throw new GitHubApiError(
+      `A GitHub API respondeu com HTTP ${response.status}.`,
+      response.status,
+    );
+  }
+
+  try {
+    return { data: (await response.json()) as T, headers: response.headers };
+  } catch {
+    throw new GitHubApiError("A GitHub API retornou uma resposta inválida.");
+  }
+}
+
+function validateProfile(value: unknown): GitHubProfileSnapshot {
+  if (!isRecord(value)) {
+    throw new GitHubApiError("A GitHub API retornou um perfil inválido.");
+  }
+
+  const { login, name, avatar_url: rawAvatarUrl, html_url: profileUrl } = value;
+
+  if (
+    typeof login !== "string" ||
+    (name !== null && typeof name !== "string") ||
+    (rawAvatarUrl !== null && typeof rawAvatarUrl !== "string") ||
+    typeof profileUrl !== "string"
+  ) {
+    throw new GitHubApiError("A GitHub API retornou campos de perfil inválidos.");
+  }
+
+  let avatarUrl: string | null = null;
+
+  if (typeof rawAvatarUrl === "string") {
+    try {
+      const parsedAvatarUrl = new URL(rawAvatarUrl);
+      if (
+        parsedAvatarUrl.protocol === "https:" &&
+        parsedAvatarUrl.hostname === "avatars.githubusercontent.com"
+      ) {
+        avatarUrl = parsedAvatarUrl.href;
+      }
+    } catch {
+      avatarUrl = null;
+    }
+  }
+
+  return {
+    login,
+    name,
+    avatarUrl,
+    profileUrl,
+    followers: readNumber(value.followers, "followers"),
+    publicRepos: readNumber(value.public_repos, "public_repos"),
+  };
+}
+
+function validateRepositories(value: unknown): GitHubRepositorySnapshot[] {
+  if (!Array.isArray(value)) {
+    throw new GitHubApiError("A GitHub API retornou uma lista de repositórios inválida.");
+  }
+
+  return value.flatMap((item) => {
+    if (!isRecord(item)) {
+      throw new GitHubApiError("A GitHub API retornou um repositório inválido.");
+    }
+
+    if (typeof item.private !== "boolean") {
+      throw new GitHubApiError("A GitHub API não informou a visibilidade do repositório.");
+    }
+
+    // The server token must never cause private repositories to enter the Wrapped.
+    if (item.private) {
+      return [];
+    }
+
+    const {
+      name,
+      full_name: fullName,
+      html_url: url,
+      description,
+      stargazers_count: stars,
+      language,
+      size,
+    } = item;
+
+    if (
+      typeof name !== "string" ||
+      typeof fullName !== "string" ||
+      typeof url !== "string" ||
+      (description !== null && typeof description !== "string") ||
+      (language !== null && typeof language !== "string")
+    ) {
+      throw new GitHubApiError("A GitHub API retornou campos de repositório inválidos.");
+    }
+
+    return [{
+      name,
+      fullName,
+      url,
+      description,
+      stars: readNumber(stars, "stargazers_count"),
+      language,
+      size: readNumber(size, "size"),
+    }];
+  });
+}
+
+function validateLanguages(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    throw new GitHubApiError("A GitHub API retornou dados de linguagens inválidos.");
+  }
+
+  return Object.fromEntries(
+    Object.entries(value).map(([language, bytes]) => [
+      language,
+      readNumber(bytes, `languages.${language}`),
+    ]),
+  );
+}
+
+function validateEvents(value: unknown): Array<{ createdAt: string }> {
+  if (!Array.isArray(value)) {
+    throw new GitHubApiError("A GitHub API retornou uma lista de eventos inválida.");
+  }
+
+  return value.map((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.created_at !== "string" ||
+      Number.isNaN(Date.parse(item.created_at))
+    ) {
+      throw new GitHubApiError("A GitHub API retornou um evento inválido.");
+    }
+
+    return { createdAt: item.created_at };
+  });
+}
+
+function hasNextPage(linkHeader: string | null) {
+  return Boolean(
+    linkHeader
+      ?.split(",")
+      .some((link) => /rel="?next"?/i.test(link)),
+  );
+}
+
+async function fetchUserProfile(username: string) {
+  try {
+    const result = await requestJson<unknown>(
+      `/users/${encodeURIComponent(username)}`,
+    );
+    return validateProfile(result.data);
+  } catch (error) {
+    if (error instanceof GitHubApiError && error.status === 404) {
+      throw new GitHubUserNotFoundError();
+    }
+
+    throw error;
+  }
+}
+
+async function fetchUserRepositories(username: string) {
+  const repositories: GitHubRepositorySnapshot[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const result = await requestJson<unknown>(
+      `/users/${encodeURIComponent(username)}/repos?type=owner&sort=updated&per_page=${PER_PAGE}&page=${page}`,
+    );
+    repositories.push(...validateRepositories(result.data));
+
+    if (!hasNextPage(result.headers.get("link"))) {
+      return repositories;
+    }
+  }
+}
+
+async function mapWithConcurrency<T, R>(
+  values: T[],
+  concurrency: number,
+  callback: (value: T) => Promise<R>,
+) {
+  const results = new Array<R>(values.length);
+  let nextIndex = 0;
+  let firstError: unknown;
+
+  const workers = Array.from(
+    { length: Math.min(concurrency, values.length) },
+    async () => {
+      while (nextIndex < values.length && firstError === undefined) {
+        const index = nextIndex;
+        nextIndex += 1;
+
+        try {
+          results[index] = await callback(values[index]);
+        } catch (error) {
+          firstError = error;
+        }
+      }
+    },
+  );
+
+  await Promise.all(workers);
+
+  if (firstError !== undefined) {
+    throw firstError;
+  }
+
+  return results;
+}
+
+async function fetchRepositoryLanguages(
+  username: string,
+  repositories: GitHubRepositorySnapshot[],
+) {
+  // Empty repositories cannot contain language bytes, so they need no lookup.
+  // Keep repositories with language=null: the languages endpoint remains the
+  // source of truth for the exact byte totals.
+  const repositoriesWithLanguage = repositories.filter(
+    (repository) => repository.size > 0,
+  );
+
+  return mapWithConcurrency(repositoriesWithLanguage, 4, async (repository) => {
+    const [owner, name] = repository.fullName.split("/");
+
+    if (!owner || !name) {
+      throw new GitHubApiError("A GitHub API retornou o nome completo de repositório inválido.");
+    }
+
+    const result = await requestJson<unknown>(
+      `/repos/${encodeURIComponent(owner || username)}/${encodeURIComponent(name)}/languages`,
+    );
+
+    return validateLanguages(result.data);
+  });
+}
+
+async function fetchRecentPublicEvents(username: string) {
+  const events: Array<{ createdAt: string }> = [];
+  const maxPages = MAX_PUBLIC_EVENTS / PER_PAGE;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const result = await requestJson<unknown>(
+      `/users/${encodeURIComponent(username)}/events/public?per_page=${PER_PAGE}&page=${page}`,
+    );
+    const pageEvents = validateEvents(result.data);
+    events.push(...pageEvents);
+
+    if (pageEvents.length < PER_PAGE) {
+      break;
+    }
+  }
+
+  return events.slice(0, MAX_PUBLIC_EVENTS);
+}
+
+/** Fetches only public GitHub data. No raw API response is returned to the UI. */
+export async function fetchGitHubSnapshot(
+  username: string,
+): Promise<GitHubSnapshot> {
+  const profile = await fetchUserProfile(username);
+  const [repositories, publicEvents] = await Promise.all([
+    fetchUserRepositories(profile.login),
+    fetchRecentPublicEvents(profile.login),
+  ]);
+  const languagesByRepository = await fetchRepositoryLanguages(
+    profile.login,
+    repositories,
+  );
+
+  return { profile, repositories, languagesByRepository, publicEvents };
+}

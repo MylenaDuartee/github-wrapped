@@ -1,4 +1,5 @@
-import { io } from "next/cache";
+import Image from "next/image";
+import { loadWrappedForUser } from "@/lib/wrapped-data";
 
 type WrappedCoverProps = {
   username: string;
@@ -26,9 +27,9 @@ export function WrappedCoverFallback({ username }: WrappedCoverProps) {
 }
 
 export async function WrappedCover({ username }: WrappedCoverProps) {
-  await io();
-  const year = new Date().getFullYear();
-  const initials = username.slice(0, 2).toUpperCase();
+  const wrapped = await loadWrappedForUser(username);
+  const { profile, year, metrics } = wrapped;
+  const initials = profile.login.slice(0, 2).toUpperCase();
 
   return (
     <article className="overflow-hidden rounded-[2rem] border border-violet-400/20 bg-gradient-to-br from-violet-500/15 via-fuchsia-500/10 to-cyan-400/15 p-7 shadow-sm sm:p-10">
@@ -36,30 +37,71 @@ export async function WrappedCover({ username }: WrappedCoverProps) {
         GitHub Wrapped · {year}
       </p>
       <div className="mt-8 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <div
-          aria-label={`Avatar ilustrativo de ${username}`}
-          className="flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-background/80 bg-gradient-to-br from-violet-500 to-cyan-500 text-2xl font-bold text-white shadow-lg"
-          role="img"
-        >
-          {initials}
-        </div>
+        {profile.avatarUrl ? (
+          <Image
+            alt={`Avatar de ${profile.login}`}
+            className="size-24 shrink-0 rounded-full border-4 border-background/80 object-cover shadow-lg"
+            height={96}
+            src={profile.avatarUrl}
+            width={96}
+          />
+        ) : (
+          <div
+            aria-label={`Avatar de ${profile.login} indisponível`}
+            className="flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-background/80 bg-gradient-to-br from-violet-500 to-cyan-500 text-2xl font-bold text-white shadow-lg"
+            role="img"
+          >
+            {initials}
+          </div>
+        )}
         <div>
           <p className="text-sm font-medium text-zinc-500">
-            Uma retrospectiva de
+            Perfil consultado
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-            @{username}
+            {profile.name ?? `@${profile.login}`}
           </h1>
+          <p className="mt-1 text-sm text-zinc-500">@{profile.login}</p>
           <p className="mt-3 max-w-xl leading-7 text-zinc-500">
-            Um ano de código, projetos e descobertas reunido em histórias.
+            Uma edição de referência de {year}, com um retrato do perfil e da
+            atividade pública recente.
           </p>
         </div>
       </div>
-      <div className="mt-8 border-t border-foreground/10 pt-5">
-        <span className="font-mono text-sm font-semibold text-zinc-500">
-          {year} · Retrospectiva anual
-        </span>
+      <div className="mt-8 rounded-2xl border border-violet-300/30 bg-background/60 p-4 sm:p-5">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-violet-500">
+          Retrato do perfil no momento da consulta
+        </p>
+        <p className="mt-2 text-sm leading-6 text-zinc-500">
+          Seguidores, repositórios, estrelas e demais dados de perfil refletem
+          o estado registrado em {formatSnapshotDate(wrapped.generatedAt)}. Eles
+          não são um histórico anual de {year}.
+        </p>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <CoverStat label="Repositórios públicos" value={metrics.publicRepositories} />
+        <CoverStat label="Seguidores" value={metrics.followers} />
+        <CoverStat label="Estrelas nos repositórios públicos" value={metrics.starsReceived} />
       </div>
     </article>
+  );
+}
+
+function formatSnapshotDate(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+function CoverStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-2xl border border-foreground/10 bg-background/40 px-4 py-3">
+      <p className="font-mono text-lg font-semibold">
+        {value.toLocaleString("pt-BR")}
+      </p>
+      <p className="mt-1 text-xs text-zinc-500">{label}</p>
+    </div>
   );
 }
