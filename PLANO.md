@@ -1,0 +1,192 @@
+# GitHub Wrapped — Plano de implementação
+
+## Objetivo
+
+Desenvolver, uma etapa por vez, uma aplicação acadêmica com Next.js 16, TypeScript, GitHub API e Supabase. Cada Wrapped será calculado na geração, persistido no banco e disponibilizado em uma URL pública para visualização e compartilhamento.
+
+O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, consultar a documentação correspondente à versão do Next.js instalada. Ao final de cada etapa, explicar a implementação, executar as verificações planejadas, registrar neste arquivo — com minhas próprias palavras — o que aprendi sobre o recurso e criar um commit. A etapa seguinte só começa após revisar e compreender a etapa concluída.
+
+## Etapas
+
+### Etapa 0 — Registrar o plano aprovado
+
+**Finalidade:** estabelecer o roteiro de trabalho antes da implementação.
+
+**Arquivos:** criar este `PLANO.md` com as etapas aprovadas e a lista de requisitos.
+
+**Verificação e commit:** revisar se os 10 recursos, as funcionalidades e os entregáveis estão contemplados; registrar no plano o que aprendi sobre o processo de planejamento; criar um commit com o plano.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre planejamento do projeto.
+
+### Etapa 1 — Preparar GitHub API, Supabase e ambiente
+
+**Finalidade:** preparar os serviços e o acesso seguro a dados antes de construir as telas.
+
+**Arquivos:** criar `lib/supabase.ts`, `supabase/schema.sql` e `.env.example`; ajustar `.gitignore`; configurar `.env.local` apenas no ambiente local. No Supabase, criar `wrapped` e `reactions`, políticas de leitura pública e função de incremento de visualizações. Preparar o repositório GitHub e o projeto Vercel.
+
+**Verificação e commit:** conferir esquema, variáveis e acesso do servidor ao banco; confirmar que segredos não entram no Git; registrar o aprendizado sobre configuração e segurança no `PLANO.md`; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre configuração dos serviços, variáveis e segurança.
+
+### Etapa 2 — Recurso 1: Sistema de roteamento
+
+**Finalidade:** criar as rotas principais e a base de navegação do produto.
+
+**Arquivos:** mover a Home para `app/(site)/page.tsx`; criar `app/(site)/ranking/page.tsx`, `app/(site)/[username]/page.tsx`, `app/(site)/[username]/[story]/page.tsx` e a página completa `app/(site)/[username]/compartilhar/page.tsx`. Criar o slot paralelo `app/(site)/[username]/@modal/default.tsx` e a Intercepting Route `app/(site)/[username]/@modal/(.)compartilhar/page.tsx`. O layout de usuário `app/(site)/[username]/layout.tsx` receberá e renderizará o slot `modal`.
+
+**Verificação e commit:** conferir rotas estáticas e dinâmicas, route group, página de compartilhamento completa e modal interceptado; registrar o aprendizado sobre roteamento no `PLANO.md`; atualizar no README a referência ao recurso; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre roteamento, route groups, slots paralelos e Intercepting Routes.
+
+### Etapa 3 — Recurso 2: Sistema de layouts
+
+**Finalidade:** preparar metadados, fonte global e uma área persistente para o player.
+
+**Arquivos:** atualizar `app/layout.tsx`; completar `app/(site)/[username]/layout.tsx`; criar `app/(site)/[username]/[story]/layout.tsx` para o player e sua barra de progresso.
+
+**Verificação e commit:** conferir metadados, `next/font` e persistência do layout ao trocar de story; registrar o aprendizado sobre layouts no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre layouts, metadados, fontes e persistência entre telas.
+
+### Etapa 4 — Recurso 3: Sistema de navegação
+
+**Finalidade:** implementar a experiência de stories, com avanço automático, clique e teclado.
+
+**Arquivos:** criar componentes em `components/`, incluindo o player, a barra de progresso e controles; atualizar `app/(site)/[username]/[story]/page.tsx`; adicionar os estilos em `app/globals.css` ou CSS Modules.
+
+**Verificação e commit:** percorrer stories com `Link`, confirmar avanço automático via `useRouter` e testar navegação por clique e setas; registrar o aprendizado sobre navegação no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `Link`, `useRouter` e navegação interativa.
+
+### Etapa 5 — Recurso 4: Loading e streaming
+
+**Finalidade:** mostrar carregamento nas stories e permitir que partes da Home e do ranking apareçam de forma independente.
+
+**Arquivos:** criar `app/(site)/[username]/[story]/loading.tsx`; atualizar `app/(site)/page.tsx` e `app/(site)/ranking/page.tsx` com pelo menos dois limites `<Suspense>` independentes. A Home poderá começar a exibir a lista de Wrappeds mais vistos com seu próprio estado de carregamento.
+
+**Verificação e commit:** observar estados de loading e streaming com respostas lentas; registrar o aprendizado sobre loading e streaming no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `loading.tsx`, `<Suspense>` e streaming.
+
+### Etapa 6 — Recurso 5: Tratamento de erros
+
+**Finalidade:** tratar usuário inexistente, falhas e limites da GitHub API de modo compreensível.
+
+**Arquivos:** criar `app/(site)/[username]/not-found.tsx` e `app/(site)/[username]/[story]/error.tsx`; ajustar páginas para usar `notFound()` quando o perfil não existir.
+
+**Verificação e commit:** conferir a página própria de usuário inexistente e “Tentar de novo” para falhas ou limites da API; registrar o aprendizado sobre tratamento de erros no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `notFound()`, `not-found.tsx` e `error.tsx`.
+
+### Etapa 7 — Recurso 6: Server Components
+
+**Finalidade:** construir as telas iniciais com dados renderizados no servidor e limitar componentes cliente às interações.
+
+**Arquivos:** atualizar páginas e layouts em `app/(site)/`; criar componentes em `components/` para a capa e cards de stories. A capa mostrará avatar, nome e ano; as stories começarão a exibir números do ano, linguagens, repositório destaque, ritmo e resumo. `'use client'` ficará nos componentes interativos do player, formulário e reações.
+
+**Verificação e commit:** confirmar que as páginas de dados são Server Components e que credenciais ou chamadas privadas não chegam ao navegador; registrar o aprendizado sobre Server Components no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Server Components, Client Components e limites de segurança.
+
+### Etapa 8 — Recurso 7: Busca de dados
+
+**Finalidade:** buscar dados no GitHub, calcular métricas no servidor e carregar dados persistidos no Supabase.
+
+**Arquivos:** criar `lib/github.ts` e `lib/metrics.ts`; completar `lib/supabase.ts`; conectar o formulário da Home à geração do Wrapped na etapa de Server Actions. As métricas incluirão repositórios públicos, seguidores, estrelas recebidas, cinco linguagens mais usadas, repositório com mais estrelas e ritmo de atividade. A tela de ritmo informará que os eventos abrangem somente os últimos 30 dias e até 300 eventos.
+
+**Verificação e commit:** validar perfil, repositórios, eventos e cálculos das métricas; conferir respostas de erro e persistência lida pelo servidor; registrar o aprendizado sobre busca de dados no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre busca no servidor, GitHub API, Supabase e cálculo das métricas.
+
+### Etapa 9 — Recurso 8: Sistema de cache
+
+**Finalidade:** reaproveitar dados calculados, acelerar telas e ranking e controlar atualizações.
+
+**Arquivos:** atualizar `lib/github.ts` com `'use cache'`, `cacheLife` e `cacheTag`; adicionar consultas cacheadas para o ranking e Wrappeds mais vistos ou reagidos; preparar a invalidação por tag para geração, atualização e reação.
+
+**Verificação e commit:** conferir reutilização do cache e sua invalidação após mudanças; registrar o aprendizado sobre cache no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `'use cache'`, `cacheLife`, `cacheTag` e invalidação.
+
+### Etapa 10 — Recurso 9: Server Actions
+
+**Finalidade:** conectar geração, atualização e reações do Wrapped às telas.
+
+**Arquivos:** criar `lib/actions.ts`; completar o formulário da Home com validação; conectar a geração que salva no banco e redireciona à capa. Adicionar à capa o botão “Começar”, à retrospectiva o botão de atualizar e ao resumo as reações de fogo, palmas e uau com suas contagens. Usar `useActionState` e estado pendente nas reações.
+
+**Verificação e commit:** testar validação, geração, atualização, redirecionamento e persistência das reações; conferir `updateTag` após salvar; registrar o aprendizado sobre Server Actions no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Server Actions, validação, `useActionState` e `updateTag`.
+
+### Etapa 11 — Recurso 10: API Routes
+
+**Finalidade:** expor os dados salvos em JSON e registrar visualizações para alimentar o ranking.
+
+**Arquivos:** criar `app/api/wrapped/[username]/route.ts` para `GET` e `app/api/wrapped/[username]/view/route.ts` para `POST`; conectar a visualização da capa ou do player à contagem de views quando apropriado.
+
+**Verificação e commit:** validar JSON salvo, 404 para Wrapped inexistente e incremento de views; confirmar reflexo das visualizações no ranking; registrar o aprendizado sobre API Routes no `PLANO.md`; documentar o recurso no README; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Route Handlers e métodos `GET` e `POST`.
+
+### Etapa 12 — Revisar a experiência completa
+
+**Finalidade:** integrar e conferir o fluxo de ponta a ponta, sem concentrar a construção do produto numa única etapa.
+
+**Arquivos:** ajustes finais em `app/(site)/page.tsx`, `app/(site)/ranking/page.tsx`, páginas de usuário e stories, componentes, `lib/` e estilos.
+
+**Verificação e commit:** percorrer Home, geração, capa, cinco stories, player, compartilhamento, atualização, reações e ranking; verificar estados de carregamento e erros; registrar no `PLANO.md` o que aprendi sobre integração dos recursos; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi ao integrar e revisar o fluxo completo.
+
+### Etapa 13 — Documentação, publicação e vídeo
+
+**Finalidade:** fechar os materiais acadêmicos e preparar a apresentação.
+
+**Arquivos:** completar `README.md` com execução local, variáveis necessárias e tabela “requisito / arquivo(s)” para os 10 recursos; revisar `supabase/schema.sql` e `PLANO.md`. Configurar variáveis de produção na Vercel e publicar o app conectado ao banco em nuvem.
+
+**Verificação e commit:** conferir build, lint, instruções do README e app publicado; preparar vídeo narrado de até cinco minutos para o YouTube, com primeira impressão, pontos positivos, dificuldades, comparação e avaliação crítica do Next.js. O app aparecerá como evidência da experiência. Registrar no `PLANO.md` o aprendizado sobre documentação, deploy e apresentação; criar um commit.
+
+**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre documentação, publicação e apresentação crítica do projeto.
+
+## Conferência dos 10 recursos obrigatórios do Next.js
+
+| Recurso | Etapa | Arquivos ou elementos previstos |
+| --- | --- | --- |
+| 1. Sistema de roteamento | 2 | Rotas estáticas e dinâmicas, route group, slot `@modal`, `default.tsx` e Intercepting Route `(.)compartilhar` |
+| 2. Sistema de layouts | 3 | Layout raiz com metadata e `next/font`; layout persistente do player |
+| 3. Sistema de navegação | 4 | `Link`, `useRouter`, avanço automático e setas do teclado |
+| 4. Loading e streaming | 5 | `loading.tsx` e pelo menos dois `<Suspense>` independentes na Home ou Ranking |
+| 5. Tratamento de erros | 6 | `notFound()`, `not-found.tsx` próprio e `error.tsx` com nova tentativa |
+| 6. Server Components | 7 | Busca e renderização no servidor; `'use client'` somente nos componentes interativos previstos |
+| 7. Busca de dados | 8 | Funções em `lib/` para GitHub API e Supabase no servidor |
+| 8. Sistema de cache | 9 | `'use cache'`, `cacheLife`, `cacheTag` e `updateTag` |
+| 9. Server Actions | 10 | Gerar Wrapped, reagir, validar entrada, usar `useActionState` e invalidar cache |
+| 10. API Routes | 11 | `GET /api/wrapped/[username]` e `POST /api/wrapped/[username]/view` |
+
+## Conferência das sete funcionalidades do app
+
+| Funcionalidade | Etapas principais |
+| --- | --- |
+| 1. Home: entrada de usuário e lista dos Wrappeds mais vistos | 5, 7, 8 e 10 |
+| 2. Capa: avatar, nome, ano e botão “Começar” | 7 e 10 |
+| 3. Retrospectiva com pelo menos cinco telas: números do ano, linguagens, repositório destaque, ritmo e resumo compartilhável | 7, 8, 10 e 12 |
+| 4. Player: barra de progresso, avanço automático, clique e teclado | 3 e 4 |
+| 5. Reações de fogo, palmas e uau persistidas e contadas no resumo | 9 e 10 |
+| 6. Atualização que busca dados novamente, salva e atualiza o cache | 9 e 10 |
+| 7. Ranking dos Wrappeds mais vistos e mais reagidos | 5, 9, 11 e 12 |
+
+## Integrações, segurança e limites
+
+- GitHub API: consultar perfil, repositórios públicos e eventos públicos. O token pessoal, se configurado, será enviado somente no servidor e nunca terá prefixo `NEXT_PUBLIC_`. Sem token, considerar o limite documentado no enunciado de 60 requisições por hora; com token pessoal, 5.000 por hora.
+- Supabase: usar o banco em nuvem diretamente pelo Next.js, sem backend separado. As métricas serão calculadas ao gerar o Wrapped e salvas no campo JSON (`jsonb` no Postgres); as reações ficam em tabela própria. As páginas lerão os dados persistidos.
+- Variáveis de ambiente: `GITHUB_TOKEN`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY` ficam apenas no servidor, em `.env.local` no desenvolvimento e nas variáveis de produção da Vercel. Nenhuma chave secreta será enviada ao navegador ou commitada.
+- Eventos do GitHub: a tela de ritmo indicará que a API fornece apenas os últimos 30 dias e até 300 eventos.
+- Vercel: publicar o Next.js e conectá-lo ao Supabase com as variáveis de produção configuradas.
+
+## Entregáveis
+
+- Repositório público no GitHub com o código, este `PLANO.md` e o script do banco em `supabase/schema.sql` ou equivalente.
+- `README.md` com instruções para rodar localmente, variáveis necessárias e tabela requisito/arquivo(s) dos 10 recursos.
+- Aplicação ativa e pública na Vercel, funcionando com banco em nuvem.
+- Vídeo no YouTube, público ou não listado, com até cinco minutos, narrado pela estudante e centrado em sua avaliação crítica do Next.js, usando o app como evidência.
+- Links do repositório, da aplicação e do vídeo enviados pelo Google Classroom até 16/12/2026, conforme o enunciado.
