@@ -46,11 +46,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** preparar metadados, fonte global e uma área persistente para o player.
 
-**Arquivos:** atualizar `app/layout.tsx`; completar `app/(site)/[username]/layout.tsx`; criar `app/(site)/[username]/[story]/layout.tsx` para o player e sua barra de progresso.
+**Arquivos:** atualizar `app/layout.tsx`; preservar `app/(site)/[usuario]/layout.tsx`, que recebe o slot `@modal`; criar `app/(site)/[usuario]/[tela]/layout.tsx` para o shell persistente do player e a barra visual de progresso.
 
-**Verificação e commit:** conferir metadados, `next/font` e persistência do layout ao trocar de story; registrar o aprendizado sobre layouts no `PLANO.md`; documentar o recurso no README; criar um commit.
+**Verificação e commit:** conferir metadados, `next/font` e o shell comum nas rotas de story; registrar o aprendizado sobre layouts no `PLANO.md`; documentar o recurso no README; criar um commit. A persistência entre navegações será conferida quando o recurso de navegação for implementado, sem adicionar controles nesta etapa.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre layouts, metadados, fontes e persistência entre telas.
+**Aprendizado:** Aprendi que o layout raiz define o documento, idioma, metadados e fontes para todas as rotas. O layout em `[tela]` fica acima das páginas de stories irmãs, então o shell e a barra visual pertencem a esse segmento compartilhado.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. A Home respondeu HTTP 200 com título e idioma configurados; `/octocat/numeros` e `/octocat/linguagens` responderam HTTP 200 e renderizaram o shell de stories. A navegação entre telas e a persistência visual em transição cliente ficam para a etapa de navegação.
 
 ### Etapa 4 — Recurso 3: Sistema de navegação
 
