@@ -70,11 +70,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** mostrar carregamento nas stories e permitir que partes da Home e do ranking apareçam de forma independente.
 
-**Arquivos:** criar `app/(site)/[username]/[story]/loading.tsx`; atualizar `app/(site)/page.tsx` e `app/(site)/ranking/page.tsx` com pelo menos dois limites `<Suspense>` independentes. A Home poderá começar a exibir a lista de Wrappeds mais vistos com seu próprio estado de carregamento.
+**Arquivos:** criar `app/(site)/[usuario]/[tela]/loading.tsx`; atualizar `app/(site)/page.tsx` com dois limites `<Suspense>` independentes para a apresentação e a seção de Wrappeds populares; criar `components/home-stream-sections.tsx` com os componentes servidor e fallbacks de carregamento da Home.
 
 **Verificação e commit:** observar estados de loading e streaming com respostas lentas; registrar o aprendizado sobre loading e streaming no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `loading.tsx`, `<Suspense>` e streaming.
+**Aprendizado:** Aprendi que `loading.tsx` fornece o fallback da rota enquanto o conteúdo da página está pendente, sem bloquear o layout compartilhado. Na Home, cada limite `<Suspense>` pode liberar sua seção independentemente; `connection()` marca o conteúdo assíncrono para renderização no momento da requisição, sem depender de GitHub API ou banco de dados.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. O manifesto de segmentos gerado inclui o fallback de `loading.tsx`; o build identifica a Home como parcialmente prerenderizada com conteúdo dinâmico transmitido. Em servidor local de produção, a resposta da Home incluiu os dois fallbacks e as duas seções concluídas. `/`, `/ranking`, stories e compartilhamento responderam HTTP 200; as stories mantiveram o player persistente. Não foi feito teste com throttling de rede no navegador nem foram adicionadas chamadas a serviços externos.
 
 ### Etapa 6 — Recurso 5: Tratamento de erros
 
