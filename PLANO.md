@@ -36,9 +36,11 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Arquivos:** mover a Home para `app/(site)/page.tsx`; criar `app/(site)/ranking/page.tsx`, `app/(site)/[username]/page.tsx`, `app/(site)/[username]/[story]/page.tsx` e a página completa `app/(site)/[username]/compartilhar/page.tsx`. Criar o slot paralelo `app/(site)/[username]/@modal/default.tsx` e a Intercepting Route `app/(site)/[username]/@modal/(.)compartilhar/page.tsx`. O layout de usuário `app/(site)/[username]/layout.tsx` receberá e renderizará o slot `modal`.
 
-**Verificação e commit:** conferir rotas estáticas e dinâmicas, route group, página de compartilhamento completa e modal interceptado; registrar o aprendizado sobre roteamento no `PLANO.md`; atualizar no README a referência ao recurso; criar um commit.
+**Verificação e commit:** conferir rotas estáticas e dinâmicas, route group, página completa de compartilhamento e presença da Intercepting Route no manifesto do Next.js; registrar o aprendizado sobre roteamento no `PLANO.md`; atualizar no README a referência ao recurso; criar um commit. A abertura do modal por navegação cliente será verificada na etapa de navegação, quando `Link` for implementado.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre roteamento, route groups, slots paralelos e Intercepting Routes.
+**Aprendizado:** Aprendi que o Route Group `(site)` organiza páginas sem alterar seus endereços, enquanto segmentos entre colchetes recebem valores da URL. O slot `@modal` também não vira segmento: o layout do usuário precisa renderizar a propriedade `modal`, e `(.)compartilhar` intercepta a rota irmã para permitir a apresentação como modal durante navegação cliente.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. As rotas `/`, `/ranking`, `/octocat`, `/octocat/linguagens` e `/octocat/compartilhar` responderam HTTP 200 no servidor local. O manifesto do Next.js lista a rota interceptada. A rota direta de compartilhamento mostrou sua página completa; a abertura em modal depende da navegação cliente da etapa 4.
 
 ### Etapa 3 — Recurso 2: Sistema de layouts
 

@@ -1,5 +1,11 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Recurso Next.js implementado
+
+| Recurso | Arquivos |
+| --- | --- |
+| Sistema de roteamento (Etapa 2) | `app/(site)/page.tsx`, `app/(site)/ranking/page.tsx`, `app/(site)/[usuario]/`, `app/(site)/[usuario]/[tela]/`, `app/(site)/[usuario]/compartilhar/` e `app/(site)/[usuario]/@modal/` |
+
 ## Getting Started
 
 First, run the development server:
