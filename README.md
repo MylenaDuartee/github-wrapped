@@ -1,89 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GitHub Wrapped
 
-## Recurso Next.js implementado
+GitHub Wrapped é uma aplicação acadêmica que transforma dados públicos de um perfil do GitHub em uma retrospectiva visual navegável. A pessoa informa um username, gera ou atualiza o Wrapped e pode percorrer cinco stories, reagir, compartilhar um link público e consultar rankings.
 
-| Recurso | Arquivos |
-| --- | --- |
-| Sistema de roteamento (Etapa 2) | `app/(site)/page.tsx`, `app/(site)/ranking/page.tsx`, `app/(site)/[usuario]/`, `app/(site)/[usuario]/[tela]/`, `app/(site)/[usuario]/compartilhar/` e `app/(site)/[usuario]/@modal/` |
-| Sistema de layouts (Etapa 3) | `app/layout.tsx`, `app/globals.css` e `app/(site)/[usuario]/[tela]/layout.tsx` |
-| Sistema de navegação (Etapa 4) | `components/story-player.tsx`, `components/story-player.module.css` e `app/(site)/[usuario]/[tela]/` |
-| Loading e streaming (Etapa 5) | `app/(site)/[usuario]/[tela]/loading.tsx`, `app/(site)/page.tsx` e `components/home-stream-sections.tsx` |
-| Tratamento de erros (Etapa 6) | `lib/github-username.ts`, `app/(site)/[usuario]/not-found.tsx` e `app/(site)/[usuario]/[tela]/error.tsx` |
-| Server Components (Etapa 7) | `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/page.tsx` e `app/(site)/[usuario]/[tela]/page.tsx` |
-| Busca de dados e métricas (Etapa 8) | `lib/github.ts`, `lib/metrics.ts`, `lib/wrapped-data.ts`, `lib/supabase.ts`, `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/error.tsx` e `next.config.ts` |
-| Cache (Etapa 9) | `lib/github.ts`, `lib/supabase.ts`, `lib/cache-tags.ts`, `lib/cache-invalidation.ts` e `app/(site)/ranking/page.tsx` |
-| Server Actions (Etapa 10) | `lib/actions.ts`, `lib/supabase.ts`, `lib/cache-invalidation.ts`, `components/wrapped-generation-form.tsx`, `components/reaction-controls.tsx`, `components/home-stream-sections.tsx`, `components/wrapped-cover.tsx` e `components/wrapped-story.tsx` |
-| Route Handlers (Etapa 11) | `app/api/wrapped/[usuario]/route.ts`, `app/api/wrapped/[usuario]/view/route.ts` e `lib/supabase.ts` |
+O ano identifica a edição consultada. Parte das métricas é um retrato atual do perfil e dos repositórios; a aplicação distingue esses dados da atividade pública recente e não os apresenta como histórico anual quando a API não fornece esse histórico.
 
-## Dados e variáveis de ambiente
+## Tecnologias
 
-Copie `.env.example` para `.env.local` e configure `SUPABASE_URL` e `SUPABASE_SECRET_KEY` para uso exclusivo do servidor. `GITHUB_TOKEN` também é opcional e deve permanecer server-only: crie um Personal Access Token nas configurações de desenvolvedor do GitHub e defina `GITHUB_TOKEN` no `.env.local` local ou nas variáveis de ambiente de servidor da Vercel. Nunca use o prefixo `NEXT_PUBLIC_`, não versione o valor e não o compartilhe no chat. Sem token, a cota primária é de 60 requisições por hora; com autenticação pessoal, normalmente é de 5.000 por hora.
+- Next.js 16 com App Router e Cache Components.
+- TypeScript e React.
+- GitHub REST API para dados públicos de perfis, repositórios, linguagens e eventos.
+- Supabase/PostgreSQL para persistência dos Wrappeds, reações e visualizações.
+- Vercel como plataforma prevista para publicação.
 
-O ano exibido identifica a edição do Wrapped. Seguidores, quantidade de repositórios públicos, estrelas acumuladas, linguagens e repositório em destaque são um retrato do perfil e dos repositórios no momento em que os dados foram consultados (a data fica visível na interface); não representam necessariamente o histórico daquele ano. A atividade é apresentada separadamente e considera apenas eventos públicos recentes.
+## Pré-requisitos
 
-O GitHub limita solicitações sem autenticação a 60 por hora e solicitações autenticadas por token pessoal a 5.000 por hora. A listagem de repositórios usa paginação de até 100 resultados, e o cálculo preciso de linguagens soma os bytes retornados pelo endpoint de linguagens de cada repositório público não vazio. Repositórios vazios (`size` igual a zero) não geram uma chamada, pois não contêm bytes de código. Como a REST API não oferece uma consulta agregada de bytes para todos os repositórios, o número de chamadas ainda cresce com a quantidade de repositórios não vazios. Uma resposta de rate limit ou outra falha durante a coleta interrompe a geração e não salva métricas parciais. Em uma resposta de limite primário, a interface informa o horário estimado com base em `X-RateLimit-Reset`; para limite secundário, usa `Retry-After` ou orienta aguardar pelo menos um minuto quando esse cabeçalho não existe. A aplicação não repete chamadas automaticamente. Consulte os [limites da REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) e a [documentação de linguagens por repositório](https://docs.github.com/en/rest/repos/repos#list-languages-for-a-repository).
+- Node.js e npm compatíveis com o projeto.
+- Um projeto Supabase acessível.
+- Um token pessoal do GitHub é opcional no desenvolvimento, mas recomendado para aumentar a cota da API.
 
-O endpoint de eventos retorna somente eventos públicos de uma janela recente de até 30 dias e no máximo 300 registros; o ritmo exibido não representa o histórico completo do ano. Veja a [documentação de eventos públicos](https://docs.github.com/en/rest/activity/events#list-public-events-for-a-user).
+## Instalação
 
-## Cache e persistência
+Na raiz do repositório, instale as dependências usando o lockfile:
 
-O cache do Next.js é temporário e serve para evitar repetir consultas externas ou ao ranking durante sua duração. O snapshot público da GitHub API é cacheado por username normalizado por até uma hora; resultados de usuário inexistente duram apenas alguns segundos. O ranking é cacheado separadamente por ano por até cinco minutos. Tags identificam cada perfil e o ranking para permitir invalidação direcionada.
+```bash
+npm ci
+```
 
-O Supabase continua sendo a persistência durável do Wrapped, identificado por username e ano. A leitura individual desse registro e o `upsert` não usam o cache do Next.js: a página consulta primeiro o Supabase, e somente busca dados no GitHub quando ainda não há registro. Assim, cache do Next.js não substitui nem altera o JSONB persistido. As funções de cache retornam somente projeções públicas; tokens, chaves secretas e respostas brutas não fazem parte dos resultados armazenados nem são enviados ao navegador.
+## Configuração do Supabase
 
-`invalidateWrappedCaches` usa `updateTag` para expirar o snapshot do perfil, as consultas do ranking e as contagens de reações depois de uma gravação. O Next.js permite `updateTag` apenas dentro de Server Actions; as ações desta etapa invocam a função somente após a persistência concluir com sucesso. Até a invalidação, os prazos de `cacheLife` limitam por quanto tempo os dados de ranking ou reação podem permanecer desatualizados.
+1. Crie um projeto Supabase.
+2. Abra o SQL Editor do projeto e execute o conteúdo de [`supabase/schema.sql`](supabase/schema.sql). O script cria as tabelas `wrapped` e `reactions`, configura as políticas de leitura pública e cria a função `increment_views`.
+3. Copie o arquivo de exemplo para o arquivo local de ambiente. No PowerShell:
 
-## Geração e reações
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
 
-A Home envia username e ano por um formulário com `useActionState`. A Server Action valida ambos e aceita apenas o ano UTC atual, invalida o snapshot GitHub anterior, busca dados atualizados e faz `upsert` no Supabase usando username + ano antes de redirecionar para a capa. O resumo também permite atualizar os dados; a capa oferece o início das stories.
+   Em shells Unix, use `cp .env.example .env.local`.
+4. Preencha `.env.local` somente na sua máquina:
 
-As reações fogo, palmas e uau são validadas no servidor. O cliente envia username, ano e tipo, mas não um ID de banco: o servidor localiza o Wrapped por username + ano, confirma sua existência e deriva o ID usado na inserção. Após salvar, a tag das contagens é invalidada e os números atualizados voltam na resposta da ação. `useActionState` apresenta estados pendentes e mensagens seguras; os botões ficam desabilitados durante o envio. Como o schema não identifica visitantes, uma pessoa pode reagir novamente em outro envio; a interface impede apenas envios simultâneos pelo mesmo formulário.
+| Variável | Finalidade | Obrigatória |
+| --- | --- | --- |
+| `SUPABASE_URL` | URL base do projeto Supabase, sem caminhos adicionais. | Sim |
+| `SUPABASE_SECRET_KEY` | Chave secreta usada pelo cliente Supabase exclusivamente no servidor Next.js. | Sim |
+| `GITHUB_TOKEN` | Token pessoal opcional para autenticar as consultas à GitHub REST API e elevar a cota. | Não |
 
-## API de Wrappeds
+Não inclua valores reais de credenciais neste README, em issues ou no controle de versão. O token GitHub não deve ter prefixo `NEXT_PUBLIC_`. Para publicação na Vercel, configure as mesmas variáveis no ambiente **Server/Environment Variables** do projeto, sem as expor ao cliente.
 
-`GET /api/wrapped/{usuario}` valida o username e retorna em JSON somente o Wrapped já salvo para o ano UTC atual. Se o registro não existir, responde `404`; esta rota não busca dados no GitHub nem cria registros. As respostas usam `Cache-Control: no-store` e não incluem ID interno, contador de views ou credenciais.
+## Execução local
 
-`POST /api/wrapped/{usuario}/view` não recebe ID nem corpo com dados do Wrapped. O servidor valida o username, resolve o registro pelo username normalizado e ano UTC atual e chama a função SQL `increment_views` com o ID encontrado internamente. Sucesso retorna `{"success":true}`; username inválido, Wrapped ausente e falha de banco retornam `400`, `404` e `500`, respectivamente. Cada chamada válida conta como uma visualização; não há deduplicação de visitantes. Após incrementar, os caches do ranking são expirados para que a próxima leitura use a contagem atualizada.
-
-## Integração ponta a ponta
-
-A Home apresenta os cinco Wrappeds mais vistos. A rota `/ranking` mantém listas independentes dos mais visualizados e dos mais reagidos; o total de reações é a soma dos envios de fogo, palmas e uau, e não representa usuários únicos porque o schema não identifica visitantes. A consulta do ranking de reações pagina os Wrappeds em blocos de até 1.000 linhas e lê reações em lotes de até 50 IDs, com páginas de até 1.000 linhas. O cálculo é exato e percorre todos os registros do ano, portanto o custo de leitura cresce com o volume de Wrappeds e reações; a consulta fica em cache por ano por até cinco minutos. Se o volume aumentar, uma agregação no banco (por exemplo, uma função SQL) evitará transferir todas as reações para o servidor Next.js. Uma nova reação invalida tanto as contagens do Wrapped quanto a lista dos mais reagidos.
-
-Ao abrir uma capa ou uma story após a leitura do Wrapped salvo, o cliente chama `POST /api/wrapped/{usuario}/view`. `sessionStorage` evita repetir a chamada para o mesmo username e edição durante a navegação entre capa e stories na mesma aba. Isso não identifica pessoas nem impede chamadas diretas repetidas à API, que continuam incrementando o contador. A invalidação do cache dos mais vistos acontece no Route Handler depois de uma gravação bem-sucedida.
-
-Na conferência da Etapa 12, lint, build e `git diff --check` passaram. GET e POST com username inválido responderam `400`. O GET somente de leitura para um username válido aleatório terminou em `500` porque a consulta ao Supabase não foi concluída neste ambiente; por isso, a resposta `404` de registro ausente não foi comprovada por HTTP. Nenhuma geração, atualização, reação ou visualização real foi gravada durante essa conferência. O valor configurado de `SUPABASE_SECRET_KEY` não apareceu nos arquivos de cliente compilados. Fluxos de sucesso no GitHub/Supabase, navegação interativa em navegador e atualização real dos rankings ainda precisam de uma verificação com conectividade ao banco; geração, atualização, reações e POST de visualização também precisam de autorização antes de alterar dados reais.
-
-## Getting Started
-
-First, run the development server:
+Com `.env.local` configurado, inicie o servidor de desenvolvimento:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000). Para verificar o código antes de publicar:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Recursos obrigatórios do Next.js
 
-## Learn More
+| Recurso | Implementação no projeto |
+| --- | --- |
+| 1. Sistema de roteamento | Home em [`app/(site)/page.tsx`](app/(site)/page.tsx), ranking em [`app/(site)/ranking/page.tsx`](app/(site)/ranking/page.tsx), capa em [`app/(site)/[usuario]/page.tsx`](app/(site)/[usuario]/page.tsx), stories em [`app/(site)/[usuario]/[tela]/page.tsx`](app/(site)/[usuario]/[tela]/page.tsx), compartilhamento direto em [`app/(site)/[usuario]/compartilhar/page.tsx`](app/(site)/[usuario]/compartilhar/page.tsx), slot [`@modal/default.tsx`](app/(site)/[usuario]/@modal/default.tsx), Intercepting Route [`@modal/(.)compartilhar/page.tsx`](app/(site)/[usuario]/@modal/(.)compartilhar/page.tsx) e layout que renderiza o slot em [`app/(site)/[usuario]/layout.tsx`](app/(site)/[usuario]/layout.tsx). |
+| 2. Sistema de layouts | [`app/layout.tsx`](app/layout.tsx) configura documento, metadados e fontes; [`app/globals.css`](app/globals.css) aplica os estilos globais; [`app/(site)/[usuario]/[tela]/layout.tsx`](app/(site)/[usuario]/[tela]/layout.tsx) mantém o shell do player entre stories. |
+| 3. Sistema de navegação | [`components/story-player.tsx`](components/story-player.tsx) e [`components/story-player.module.css`](components/story-player.module.css) implementam links, avanço automático, teclado e barra de progresso; as páginas de stories fornecem os parâmetros de cada tela. |
+| 4. Loading e streaming | [`app/(site)/[usuario]/[tela]/loading.tsx`](app/(site)/[usuario]/[tela]/loading.tsx) e [`components/url-route-fallbacks.tsx`](components/url-route-fallbacks.tsx) fornecem estados de carregamento; [`app/(site)/page.tsx`](app/(site)/page.tsx), [`components/home-stream-sections.tsx`](components/home-stream-sections.tsx) e [`app/(site)/ranking/page.tsx`](app/(site)/ranking/page.tsx) usam limites Suspense para transmitir partes da interface. |
+| 5. Tratamento de erros | [`app/(site)/error.tsx`](app/(site)/error.tsx), [`app/(site)/[usuario]/error.tsx`](app/(site)/[usuario]/error.tsx) e [`app/(site)/[usuario]/[tela]/error.tsx`](app/(site)/[usuario]/[tela]/error.tsx) apresentam recuperação de falhas; [`app/(site)/[usuario]/not-found.tsx`](app/(site)/[usuario]/not-found.tsx) e [`lib/github-username.ts`](lib/github-username.ts) cuidam de usernames inválidos ou inexistentes. |
+| 6. Server Components | Páginas e componentes de conteúdo são Server Components por padrão, incluindo [`components/wrapped-cover.tsx`](components/wrapped-cover.tsx), [`components/wrapped-story.tsx`](components/wrapped-story.tsx) e as páginas de usuário. Componentes clientes ficam nas partes interativas, como player, formulários e reações. |
+| 7. Busca de dados | [`lib/github.ts`](lib/github.ts), [`lib/metrics.ts`](lib/metrics.ts), [`lib/wrapped-data.ts`](lib/wrapped-data.ts) e [`lib/supabase.ts`](lib/supabase.ts) consultam as APIs no servidor, calculam métricas e leem ou persistem o JSONB. |
+| 8. Sistema de cache | [`lib/github.ts`](lib/github.ts) e [`lib/supabase.ts`](lib/supabase.ts) usam cache para os dados apropriados; [`lib/cache-tags.ts`](lib/cache-tags.ts) define tags e [`lib/cache-invalidation.ts`](lib/cache-invalidation.ts) centraliza a invalidação. O ranking é exibido em [`app/(site)/ranking/page.tsx`](app/(site)/ranking/page.tsx). |
+| 9. Server Actions | [`lib/actions.ts`](lib/actions.ts) implementa geração/atualização e reações; [`components/wrapped-generation-form.tsx`](components/wrapped-generation-form.tsx) e [`components/reaction-controls.tsx`](components/reaction-controls.tsx) conectam formulários com `useActionState`. A invalidação fica em [`lib/cache-invalidation.ts`](lib/cache-invalidation.ts). |
+| 10. API Routes (Route Handlers) | [`app/api/wrapped/[usuario]/route.ts`](app/api/wrapped/[usuario]/route.ts) implementa `GET /api/wrapped/{usuario}` e [`app/api/wrapped/[usuario]/view/route.ts`](app/api/wrapped/[usuario]/view/route.ts) implementa `POST /api/wrapped/{usuario}/view`. |
 
-To learn more about Next.js, take a look at the following resources:
+## GitHub API: limites e interpretação dos dados
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Sem autenticação, a cota primária da REST API é de 60 requisições por hora; com autenticação pessoal, normalmente é de 5.000 por hora. A listagem de repositórios usa páginas de até 100 resultados. Para calcular linguagens com precisão, o projeto consulta o endpoint de linguagens para cada repositório público não vazio. Como não há uma consulta agregada desses dados, o número de chamadas cresce conforme a quantidade de repositórios. Repositórios vazios (`size` igual a zero) não geram uma consulta. Se a coleta falha ou atinge um rate limit, a geração informa a limitação e não salva métricas parciais. Não há repetição automática de chamadas: para limite primário, a interface informa o horário aproximado com base em `X-RateLimit-Reset`; para limite secundário, respeita `Retry-After` ou recomenda aguardar pelo menos um minuto quando o cabeçalho não está disponível.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Seguidores, repositórios públicos, estrelas acumuladas, linguagens e repositório em destaque refletem o estado consultado do perfil e dos repositórios, com a data da captura. Eles não são necessariamente um histórico do ano indicado na edição. A atividade é apresentada separadamente: o endpoint de eventos públicos cobre uma janela recente de até 30 dias e retorna no máximo 300 eventos, portanto não representa o histórico anual completo. Dados que a API não fornece não são inventados.
 
-## Deploy on Vercel
+Consulte a documentação oficial dos [limites da REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [linguagens por repositório](https://docs.github.com/en/rest/repos/repos#list-languages-for-a-repository) e [eventos públicos](https://docs.github.com/en/rest/activity/events#list-public-events-for-a-user).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Cache, persistência e segurança
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O cache do Next.js é temporário: reduz consultas repetidas e permite invalidar resultados por tags. O snapshot público da GitHub API é cacheado por username normalizado por até uma hora, resultados de usuário inexistente duram poucos segundos e o ranking é cacheado separadamente por ano por até cinco minutos. `cacheLife` define a duração e `cacheTag`/`updateTag` identificam os dados para invalidação.
+
+O Supabase é a persistência durável do Wrapped, identificado por username e ano. A leitura individual e o `upsert` do registro não usam o cache do Next.js: a aplicação consulta primeiro o Supabase e só busca dados do GitHub quando ainda não existe registro. Os resultados cacheados são projeções públicas; tokens, chaves secretas e respostas brutas não fazem parte deles nem são enviados ao navegador.
+
+As três variáveis de ambiente são exclusivas do servidor. Mantenha `.env.local` fora do Git; o [`.gitignore`](.gitignore) ignora arquivos `.env*` locais e libera apenas `.env.example`, que não deve conter credenciais reais. Não coloque segredos em variáveis `NEXT_PUBLIC_*`, no código-fonte, em capturas de tela ou no vídeo. Se um segredo for exposto, revogue-o no provedor e gere outro.
+
+## Supabase e rankings
+
+O ranking apresenta listas independentes de Wrappeds mais visualizados e mais reagidos. A quantidade de reações soma envios de fogo, palmas e uau; não representa pessoas únicas, pois o schema não identifica visitantes. A consulta do ranking de reações pagina Wrappeds em blocos de até 1.000 linhas e busca reações em lotes de até 50 IDs, com páginas de até 1.000 linhas. O cálculo percorre os registros do ano, então o custo cresce com o volume. Uma agregação no banco, por exemplo uma função SQL, pode reduzir a transferência de dados se o volume aumentar.
+
+O cliente evita repetir a visualização do mesmo Wrapped durante a navegação entre capa e stories na mesma aba usando `sessionStorage`. Isso não identifica visitantes nem impede chamadas diretas repetidas à API; cada chamada válida do endpoint incrementa o contador.
+
+## Links de entrega
+
+- Repositório: **[PREENCHER: URL pública do repositório GitHub]**
+- Aplicação publicada: **[PREENCHER: URL pública da aplicação na Vercel]**
+- Vídeo de apresentação: **[PREENCHER: URL do vídeo público ou não listado no YouTube]**
+
+Não publique URLs fictícias: substitua cada placeholder apenas quando o respectivo entregável estiver disponível.
+
+## Estado das verificações ponta a ponta
+
+Na conferência manual da Etapa 12, foram testados no navegador a geração do Wrapped com um perfil real; a exibição das cinco stories e a navegação entre elas; as reações de fogo e palmas, com atualização dos contadores; a atualização dos dados do GitHub; os rankings de visualizações e reações; a navegação do ranking para a capa; o compartilhamento por modal e o acesso direto à página; a cópia do link público e o fechamento do modal. Também foi corrigido e verificado o aviso `URL data outside of Suspense`, movendo a leitura de `params` para limites Suspense apropriados sem remover os Server Components ou o player persistente.
+
+As verificações automatizadas disponíveis são lint e build; o `package.json` não define um script de testes automatizados. Não foram simuladas falhas de rede ou de serviço durante esses testes manuais. As respostas HTTP `400` para usernames inválidos foram verificadas; o comportamento de `404` para Wrapped inexistente e `500` em falha real do Supabase não foi confirmado por teste manual ponta a ponta nessa conferência. A inspeção dos arquivos compilados em `.next/static` não encontrou o valor configurado de `SUPABASE_SECRET_KEY`.

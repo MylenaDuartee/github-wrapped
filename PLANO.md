@@ -164,9 +164,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Integrações realizadas:** a Home mostra os cinco Wrappeds mais vistos; `/ranking` apresenta listas independentes dos mais vistos e dos mais reagidos; a nova consulta do ranking de reações usa paginação e invalida suas tags após reação ou atualização. O tracker é renderizado somente depois da leitura do Wrapped persistido e envia o POST de visualização. Uma boundary de erro da route group cobre falhas da Home e do ranking.
 
-**Verificações realizadas:** `npm.cmd run lint`, `npm.cmd run build` e `git diff --check` concluídos sem erros. O build validou os Route Handlers e as páginas com Cache Components. Requisições HTTP sem escrita retornaram `400` para GET e POST com username inválido. Um GET para um username válido aleatório tentou somente ler o Supabase, mas retornou `500`; o ambiente não conseguiu concluir essa consulta e o log mostrou apenas código de erro vazio, então o `404` de registro ausente não foi confirmado. A inspeção dos arquivos compilados em `.next/static` não encontrou o valor configurado de `SUPABASE_SECRET_KEY`. A inspeção de código confirma validação server-side, `upsert` por username + year, resolução do Wrapped no servidor para reações/views, tratamento de erros e invalidação das tags de ranking.
+**Implementações integradas nesta etapa:** a página direta `/{usuario}/compartilhar` e a rota interceptada `@modal/(.)compartilhar` reutilizam a interface de compartilhamento; a quinta story oferece o botão “Compartilhar Wrapped”; a interface copia o link público e exibe confirmação visual. Para o aviso `URL data outside of Suspense`, as páginas de capa, stories e compartilhamento passaram a resolver `params` dentro de limites Suspense. O layout persistente das stories deixou de ler `params` e continua preservando o player.
 
-**Limitações da verificação:** não executei geração/atualização, reação nem POST de visualização, pois alterariam dados reais no Supabase. Também não foi possível exercitar os fluxos de sucesso, os totais reais do ranking ou o GET 404 sem acesso de rede funcional ao banco. Navegação por teclado, avanço automático, modal, barra de progresso e estados de interface foram inspecionados no código, mas não testados em navegador. Não há script de testes automatizados no `package.json`; lint e build são as verificações automatizadas executadas.
+**Verificações manuais no navegador:** foi testada a geração do Wrapped com um perfil real; a exibição das cinco stories e a navegação entre elas; as reações fogo e palmas, com atualização dos contadores; a atualização dos dados do GitHub; os rankings de visualizações e reações; a navegação do ranking para a capa; o compartilhamento tanto pelo modal quanto pelo acesso direto; a cópia do link público com confirmação e o fechamento do modal. Também foi verificada a correção do aviso `URL data outside of Suspense`, preservando Server Components e player persistente.
+
+**Verificações automatizadas e HTTP:** `npm.cmd run lint`, `npm.cmd run build` e `git diff --check` concluídos sem erros; o build validou os Route Handlers e as páginas com Cache Components. Requisições HTTP sem escrita retornaram `400` para GET e POST com username inválido. Um GET somente de leitura para um username válido aleatório retornou `500` porque a consulta ao Supabase não foi concluída naquele ambiente; o `404` para ausência confirmada e o `500` provocado por falha simulada de banco não foram comprovados por HTTP nessa conferência. A inspeção dos arquivos compilados em `.next/static` não encontrou o valor configurado de `SUPABASE_SECRET_KEY`. Não há script de testes automatizados no `package.json`; lint e build são as verificações automatizadas configuradas.
+
+**Limitações da verificação:** não foram simuladas falhas de rede ou de serviços. Os testes manuais de navegação entre stories não registram exercício específico das setas do teclado ou do avanço automático; esses comportamentos foram inspecionados no código. As reações uau não constam entre os tipos verificados manualmente nesta conferência. Os cenários HTTP de GET 404 e 500 por falha real do Supabase permanecem sem confirmação ponta a ponta.
 
 **Aprendizado sobre rate limit:** Aprendi que detectar uma resposta de limite não basta: a aplicação precisa preservar o horário de reset primário e o `Retry-After` secundário, respeitar a espera indicada sem fazer retries automáticos e comunicar uma orientação segura. O `GITHUB_TOKEN` opcional deve ficar no servidor; sem ele, a coleta de linguagens por repositório pode consumir rapidamente a cota primária. O GET de diagnóstico consultou somente `/rate_limit` e indicou `core` sem autenticação com limite 60 e restante 0; não repetiu geração nem gravou no Supabase.
 
@@ -174,13 +178,20 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 ### Etapa 13 — Documentação, publicação e vídeo
 
-**Finalidade:** fechar os materiais acadêmicos e preparar a apresentação.
+**Finalidade:** concluir a revisão da entrega acadêmica, publicar a aplicação e preparar a apresentação e o envio final.
 
-**Arquivos:** completar `README.md` com execução local, variáveis necessárias e tabela “requisito / arquivo(s)” para os 10 recursos; revisar `supabase/schema.sql` e `PLANO.md`. Configurar variáveis de produção na Vercel e publicar o app conectado ao banco em nuvem.
+**Roteiro pendente:**
 
-**Verificação e commit:** conferir build, lint, instruções do README e app publicado; preparar vídeo narrado de até cinco minutos para o YouTube, com primeira impressão, pontos positivos, dificuldades, comparação e avaliação crítica do Next.js. O app aparecerá como evidência da experiência. Registrar no `PLANO.md` o aprendizado sobre documentação, deploy e apresentação; criar um commit.
+1. Revisar o `README.md`, confirmar que a instalação, as variáveis, a tabela dos 10 recursos e as limitações documentadas correspondem aos arquivos e ao comportamento atuais. Substituir os placeholders dos links somente quando as URLs reais estiverem disponíveis.
+2. Revisar `PLANO.md`, `supabase/schema.sql`, `.env.example` e `.gitignore`; confirmar que os registros de verificação distinguem inspeção, testes manuais e verificações automatizadas e que nenhum segredo está versionado.
+3. Configurar na Vercel as variáveis necessárias exclusivamente no ambiente de servidor, publicar a aplicação conectada ao Supabase em nuvem e verificar a URL pública e os fluxos essenciais sem registrar resultados antes de testá-los.
+4. Preparar e gravar um vídeo narrado de até cinco minutos para o YouTube. Apresentar o app como evidência e abordar primeira impressão, pontos positivos, dificuldades, comparação e avaliação crítica do Next.js.
+5. Executar as verificações finais disponíveis (`npm ci` quando necessário, `npm run lint`, `npm run build` e `git diff --check`) e registrar os resultados reais.
+6. Reunir as URLs reais do repositório, da aplicação publicada e do vídeo, e enviar os links pelo Google Classroom dentro do prazo do enunciado.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre documentação, publicação e apresentação crítica do projeto.
+**Verificação e commit:** pendente até a conclusão do roteiro. Conferir a documentação, a publicação e o vídeo; confirmar que os três links são reais e acessíveis; registrar os resultados e, depois, criar o commit final. O envio pelo Classroom também permanece pendente.
+
+**Aprendizado:** pendente. Escrever com minhas próprias palavras somente após concluir a revisão, a publicação, a apresentação e a entrega.
 
 ## Conferência dos 10 recursos obrigatórios do Next.js
 
