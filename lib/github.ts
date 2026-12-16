@@ -406,8 +406,11 @@ async function fetchGitHubSnapshotUncached(
 }
 
 type CachedGitHubSnapshot =
-  | { found: true; snapshot: GitHubSnapshot }
-  | { found: false };
+  | { status: "ok"; snapshot: GitHubSnapshot }
+  | { status: "not-found" }
+  | { status: "rate-limit" }
+  | { status: "unauthorized" }
+  | { status: "unavailable" };
 
 /** Caches only the validated public snapshot, never the token or raw responses. */
 async function getCachedGitHubSnapshot(
@@ -420,12 +423,27 @@ async function getCachedGitHubSnapshot(
   try {
     const snapshot = await fetchGitHubSnapshotUncached(username);
     cacheLife({ stale: 30, revalidate: 300, expire: 3600 });
-    return { found: true, snapshot };
+    return { status: "ok", snapshot };
   } catch (error) {
     if (error instanceof GitHubUserNotFoundError) {
       // Keep negative results brief so a newly created account appears quickly.
       cacheLife({ stale: 1, revalidate: 5, expire: 30 });
-      return { found: false };
+      return { status: "not-found" };
+    }
+
+    if (error instanceof GitHubRateLimitError) {
+      cacheLife({ stale: 1, revalidate: 5, expire: 10 });
+      return { status: "rate-limit" };
+    }
+
+    if (error instanceof GitHubApiError && error.status === 401) {
+      cacheLife({ stale: 1, revalidate: 5, expire: 10 });
+      return { status: "unauthorized" };
+    }
+
+    if (error instanceof GitHubApiError) {
+      cacheLife({ stale: 1, revalidate: 5, expire: 10 });
+      return { status: "unavailable" };
     }
 
     throw error;
@@ -438,9 +456,26 @@ export async function fetchGitHubSnapshot(
 ): Promise<GitHubSnapshot> {
   const result = await getCachedGitHubSnapshot(username.toLowerCase());
 
-  if (!result.found) {
-    // Recreate the expected error outside the cache serialization boundary.
+  if (result.status === "not-found") {
+    // Recreate expected errors outside the cache serialization boundary.
     throw new GitHubUserNotFoundError();
+  }
+
+  if (result.status === "rate-limit") {
+    throw new GitHubRateLimitError();
+  }
+
+  if (result.status === "unauthorized") {
+    throw new GitHubApiError(
+      "A GitHub API rejeitou GITHUB_TOKEN. Confira a configuração no servidor.",
+      401,
+    );
+  }
+
+  if (result.status === "unavailable") {
+    throw new GitHubApiError(
+      "A GitHub API não respondeu como esperado. Tente novamente mais tarde.",
+    );
   }
 
   return result.snapshot;

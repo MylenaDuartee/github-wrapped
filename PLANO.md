@@ -132,11 +132,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** conectar geração, atualização e reações do Wrapped às telas.
 
-**Arquivos:** criar `lib/actions.ts`; completar o formulário da Home com validação; conectar a geração que salva no banco e redireciona à capa. Adicionar à capa o botão “Começar”, à retrospectiva o botão de atualizar e ao resumo as reações de fogo, palmas e uau com suas contagens. Usar `useActionState` e estado pendente nas reações.
+**Arquivos:** criar `lib/actions.ts`, `components/wrapped-generation-form.tsx` e `components/reaction-controls.tsx`; integrar geração na Home, o botão “Começar” na capa, atualização no resumo e reações com contagens na story de resumo; completar `lib/supabase.ts` com persistência e consulta de reações; atualizar `lib/cache-invalidation.ts` para invalidar tags após gravações. A Server Action valida username e ano UTC atual, busca dados novos do GitHub, faz `upsert` do Wrapped por username + year, invalida tags e redireciona para a capa. A ação de reação aceita somente os tipos permitidos, resolve o ID do Wrapped no servidor pelo username + year, grava a reação e devolve as contagens atualizadas. Os formulários usam `useActionState` para estado pendente e mensagens; botões ficam desabilitados durante o envio.
 
 **Verificação e commit:** testar validação, geração, atualização, redirecionamento e persistência das reações; conferir `updateTag` após salvar; registrar o aprendizado sobre Server Actions no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Server Actions, validação, `useActionState` e `updateTag`.
+**Aprendizado:** Aprendi que uma Server Action é uma fronteira de servidor acessível por uma requisição POST, então os campos de formulário precisam ser validados novamente no servidor. A geração usa somente o ano UTC atual, força uma consulta recente ao GitHub, persiste com `upsert` por username + ano e só então redireciona. A reação não confia em um ID do cliente: o servidor encontra o registro pelo par username + ano, valida o tipo permitido e deriva o ID para inserir. `useActionState` apresenta pendência e retorno no formulário; desabilitar os botões evita envios repetidos simultâneos pela interface. Após uma gravação, `updateTag` invalida os dados correspondentes enquanto o resultado da ação atualiza a interface. O Supabase guarda Wrapped e reações de forma durável; cacheTag/updateTag controlam apenas consultas temporárias do Next.js.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. O build compilou as Server Actions e componentes cliente e gerou as rotas existentes. Não executei uma geração ou reação real contra o Supabase nesta verificação; por isso, a persistência externa e a resposta de redirecionamento/contagens não foram testadas de ponta a ponta.
 
 ### Etapa 11 — Recurso 10: API Routes
 

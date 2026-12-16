@@ -9,3 +9,7 @@ export function githubProfileCacheTag(username: string) {
 export function mostViewedWrappedsYearTag(year: number) {
   return `${MOST_VIEWED_WRAPPEDS_TAG}:${year}`;
 }
+
+export function wrappedReactionsCacheTag(username: string, year: number) {
+  return `wrapped-reactions:${username.toLowerCase()}:${year}`;
+}

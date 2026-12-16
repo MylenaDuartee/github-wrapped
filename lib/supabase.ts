@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   MOST_VIEWED_WRAPPEDS_TAG,
   mostViewedWrappedsYearTag,
+  wrappedReactionsCacheTag,
 } from "@/lib/cache-tags";
 import { isWrappedData, type WrappedData } from "@/lib/metrics";
 
@@ -17,6 +18,19 @@ export type MostViewedWrapped = {
   publicRepositories: number;
   starsReceived: number;
 };
+
+export type ReactionKind = "fogo" | "palmas" | "uau";
+
+export type ReactionCounts = Record<ReactionKind, number>;
+
+const reactionKinds: ReactionKind[] = ["fogo", "palmas", "uau"];
+
+export class WrappedRecordNotFoundError extends Error {
+  constructor() {
+    super("O Wrapped de destino não existe.");
+    this.name = "WrappedRecordNotFoundError";
+  }
+}
 
 export class SupabaseWrappedDataError extends Error {
   constructor(operation: "leitura" | "gravação") {
@@ -129,6 +143,83 @@ export async function findMostViewedWrappeds(
       starsReceived: row.data.metrics.starsReceived,
     };
   });
+}
+
+async function findWrappedId(username: string, year: number) {
+  const supabase = createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("wrapped")
+    .select("id")
+    .eq("username", username.toLowerCase())
+    .eq("year", year)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Falha ao localizar Wrapped para reação no Supabase:", {
+      code: error.code,
+    });
+    throw new SupabaseWrappedDataError("leitura");
+  }
+
+  if (!data || typeof data.id !== "string") {
+    throw new WrappedRecordNotFoundError();
+  }
+
+  return data.id;
+}
+
+/** Counts public reactions without exposing the internal Wrapped ID. */
+export async function findReactionCounts(
+  username: string,
+  year: number,
+): Promise<ReactionCounts> {
+  "use cache";
+
+  cacheLife({ stale: 5, revalidate: 30, expire: 300 });
+  cacheTag(wrappedReactionsCacheTag(username, year));
+
+  const wrappedId = await findWrappedId(username, year);
+  const supabase = createSupabaseServerClient();
+  const counts = await Promise.all(
+    reactionKinds.map(async (kind) => {
+      const { count, error } = await supabase
+        .from("reactions")
+        .select("id", { count: "exact", head: true })
+        .eq("wrapped_id", wrappedId)
+        .eq("kind", kind);
+
+      if (error) {
+        console.error("Falha ao consultar reações no Supabase:", {
+          code: error.code,
+        });
+        throw new SupabaseWrappedDataError("leitura");
+      }
+
+      return [kind, count ?? 0] as const;
+    }),
+  );
+
+  return Object.fromEntries(counts) as ReactionCounts;
+}
+
+/** Persists a reaction after resolving the destination from username + year. */
+export async function saveWrappedReaction(
+  username: string,
+  year: number,
+  kind: ReactionKind,
+): Promise<void> {
+  const wrappedId = await findWrappedId(username, year);
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase
+    .from("reactions")
+    .insert({ wrapped_id: wrappedId, kind });
+
+  if (error) {
+    console.error("Falha ao salvar reação no Supabase:", {
+      code: error.code,
+    });
+    throw new SupabaseWrappedDataError("gravação");
+  }
 }
 
 /** Persists only the public profile projection and calculated metrics. */

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { WrappedGenerationForm } from "@/components/wrapped-generation-form";
 
 export function HomeSectionFallback({
   label,
@@ -31,19 +32,21 @@ export function HomeSectionFallback({
 
 export async function HomeIntroductionSection() {
   await connection();
+  const year = new Date().getUTCFullYear();
 
   return (
     <section className="rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/10 to-cyan-400/10 p-6 sm:p-8">
       <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
-        Sua retrospectiva anual
+        Edição do ano {year}
       </p>
       <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        Seu ano no GitHub, contado em histórias.
+        Um retrato do seu GitHub, contado em histórias.
       </h2>
       <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-500">
-        Reuniremos seus números, linguagens e momentos de destaque em uma
+        Reuniremos dados atuais do perfil e atividade pública recente em uma
         experiência visual para compartilhar.
       </p>
+      <WrappedGenerationForm year={year} />
     </section>
   );
 }

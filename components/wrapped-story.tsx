@@ -5,6 +5,9 @@ import type {
   WrappedData,
   WrappedLanguageMetric,
 } from "@/lib/metrics";
+import { ReactionControls } from "@/components/reaction-controls";
+import { WrappedGenerationForm } from "@/components/wrapped-generation-form";
+import { findReactionCounts } from "@/lib/supabase";
 
 type WrappedStoryProps = {
   username: string;
@@ -219,8 +222,12 @@ function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
   );
 }
 
-function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
+async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
   const { metrics } = wrapped;
+  const reactionCounts = await findReactionCounts(
+    wrapped.profile.login,
+    wrapped.year,
+  );
 
   return (
     <div className="space-y-4">
@@ -237,6 +244,16 @@ function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
           em uma story separada e não cobre o ano inteiro.
         </p>
       </DataPanel>
+      <ReactionControls
+        initialCounts={reactionCounts}
+        username={wrapped.profile.login}
+        year={wrapped.year}
+      />
+      <WrappedGenerationForm
+        buttonLabel="Atualizar dados do GitHub"
+        username={wrapped.profile.login}
+        year={wrapped.year}
+      />
     </div>
   );
 }

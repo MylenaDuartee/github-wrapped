@@ -12,6 +12,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 | Server Components (Etapa 7) | `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/page.tsx` e `app/(site)/[usuario]/[tela]/page.tsx` |
 | Busca de dados e métricas (Etapa 8) | `lib/github.ts`, `lib/metrics.ts`, `lib/wrapped-data.ts`, `lib/supabase.ts`, `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/error.tsx` e `next.config.ts` |
 | Cache (Etapa 9) | `lib/github.ts`, `lib/supabase.ts`, `lib/cache-tags.ts`, `lib/cache-invalidation.ts` e `app/(site)/ranking/page.tsx` |
+| Server Actions (Etapa 10) | `lib/actions.ts`, `lib/supabase.ts`, `lib/cache-invalidation.ts`, `components/wrapped-generation-form.tsx`, `components/reaction-controls.tsx`, `components/home-stream-sections.tsx`, `components/wrapped-cover.tsx` e `components/wrapped-story.tsx` |
 
 ## Dados e variáveis de ambiente
 
@@ -29,7 +30,13 @@ O cache do Next.js é temporário e serve para evitar repetir consultas externas
 
 O Supabase continua sendo a persistência durável do Wrapped, identificado por username e ano. A leitura individual desse registro e o `upsert` não usam o cache do Next.js: a página consulta primeiro o Supabase, e somente busca dados no GitHub quando ainda não há registro. Assim, cache do Next.js não substitui nem altera o JSONB persistido. As funções de cache retornam somente projeções públicas; tokens, chaves secretas e respostas brutas não fazem parte dos resultados armazenados nem são enviados ao navegador.
 
-`invalidateWrappedCaches` usa `updateTag` para expirar o snapshot do perfil e as consultas do ranking após uma gravação. O Next.js permite `updateTag` apenas dentro de Server Actions; a função fica preparada para ser chamada pela etapa de atualização/reações, sem ser acionada no fluxo de leitura atual. Até essa integração, os prazos de `cacheLife` limitam por quanto tempo o ranking pode permanecer desatualizado.
+`invalidateWrappedCaches` usa `updateTag` para expirar o snapshot do perfil, as consultas do ranking e as contagens de reações depois de uma gravação. O Next.js permite `updateTag` apenas dentro de Server Actions; as ações desta etapa invocam a função somente após a persistência concluir com sucesso. Até a invalidação, os prazos de `cacheLife` limitam por quanto tempo os dados de ranking ou reação podem permanecer desatualizados.
+
+## Geração e reações
+
+A Home envia username e ano por um formulário com `useActionState`. A Server Action valida ambos e aceita apenas o ano UTC atual, invalida o snapshot GitHub anterior, busca dados atualizados e faz `upsert` no Supabase usando username + ano antes de redirecionar para a capa. O resumo também permite atualizar os dados; a capa oferece o início das stories.
+
+As reações fogo, palmas e uau são validadas no servidor. O cliente envia username, ano e tipo, mas não um ID de banco: o servidor localiza o Wrapped por username + ano, confirma sua existência e deriva o ID usado na inserção. Após salvar, a tag das contagens é invalidada e os números atualizados voltam na resposta da ação. `useActionState` apresenta estados pendentes e mensagens seguras; os botões ficam desabilitados durante o envio. Como o schema não identifica visitantes, uma pessoa pode reagir novamente em outro envio; a interface impede apenas envios simultâneos pelo mesmo formulário.
 
 ## Getting Started
 

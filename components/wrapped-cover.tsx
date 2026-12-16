@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { loadWrappedForUser } from "@/lib/wrapped-data";
 
 type WrappedCoverProps = {
@@ -83,6 +84,12 @@ export async function WrappedCover({ username }: WrappedCoverProps) {
         <CoverStat label="Seguidores" value={metrics.followers} />
         <CoverStat label="Estrelas nos repositórios públicos" value={metrics.starsReceived} />
       </div>
+      <Link
+        className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4"
+        href={`/${encodeURIComponent(profile.login)}/numeros`}
+      >
+        Começar
+      </Link>
     </article>
   );
 }
