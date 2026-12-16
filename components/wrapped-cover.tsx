@@ -40,9 +40,17 @@ export async function WrappedCover({ username }: WrappedCoverProps) {
   return (
     <article className="overflow-hidden rounded-[2rem] border border-violet-400/20 bg-gradient-to-br from-violet-500/15 via-fuchsia-500/10 to-cyan-400/15 p-7 shadow-sm sm:p-10">
       <WrappedViewTracker username={profile.login} year={year} />
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
-        GitHub Wrapped · {year}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
+          GitHub Wrapped · {year}
+        </p>
+        <Link
+          className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-foreground/20 px-4 py-2 text-sm text-zinc-500 transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+          href="/"
+        >
+          Nova pesquisa
+        </Link>
+      </div>
       <div className="mt-8 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
         {profile.avatarUrl ? (
           <Image

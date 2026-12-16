@@ -11,6 +11,12 @@ export default function RankingPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-12 sm:py-16">
       <header className="mb-8">
+        <Link
+          className="mb-5 inline-flex min-h-9 items-center rounded-full border border-foreground/20 px-4 py-2 text-sm text-zinc-500 transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+          href="/"
+        >
+          Voltar para o início
+        </Link>
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
           GitHub Wrapped
         </p>

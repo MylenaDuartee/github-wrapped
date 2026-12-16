@@ -263,6 +263,14 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
       >
         Compartilhar Wrapped
       </Link>
+      <p className="text-center">
+        <Link
+          className="inline-flex min-h-9 items-center px-2 text-sm text-zinc-500 underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2"
+          href="/"
+        >
+          Nova pesquisa
+        </Link>
+      </p>
     </div>
   );
 }
