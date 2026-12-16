@@ -13,6 +13,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 | Busca de dados e métricas (Etapa 8) | `lib/github.ts`, `lib/metrics.ts`, `lib/wrapped-data.ts`, `lib/supabase.ts`, `components/wrapped-cover.tsx`, `components/wrapped-story.tsx`, `app/(site)/[usuario]/error.tsx` e `next.config.ts` |
 | Cache (Etapa 9) | `lib/github.ts`, `lib/supabase.ts`, `lib/cache-tags.ts`, `lib/cache-invalidation.ts` e `app/(site)/ranking/page.tsx` |
 | Server Actions (Etapa 10) | `lib/actions.ts`, `lib/supabase.ts`, `lib/cache-invalidation.ts`, `components/wrapped-generation-form.tsx`, `components/reaction-controls.tsx`, `components/home-stream-sections.tsx`, `components/wrapped-cover.tsx` e `components/wrapped-story.tsx` |
+| Route Handlers (Etapa 11) | `app/api/wrapped/[usuario]/route.ts`, `app/api/wrapped/[usuario]/view/route.ts` e `lib/supabase.ts` |
 
 ## Dados e variáveis de ambiente
 
@@ -37,6 +38,12 @@ O Supabase continua sendo a persistência durável do Wrapped, identificado por 
 A Home envia username e ano por um formulário com `useActionState`. A Server Action valida ambos e aceita apenas o ano UTC atual, invalida o snapshot GitHub anterior, busca dados atualizados e faz `upsert` no Supabase usando username + ano antes de redirecionar para a capa. O resumo também permite atualizar os dados; a capa oferece o início das stories.
 
 As reações fogo, palmas e uau são validadas no servidor. O cliente envia username, ano e tipo, mas não um ID de banco: o servidor localiza o Wrapped por username + ano, confirma sua existência e deriva o ID usado na inserção. Após salvar, a tag das contagens é invalidada e os números atualizados voltam na resposta da ação. `useActionState` apresenta estados pendentes e mensagens seguras; os botões ficam desabilitados durante o envio. Como o schema não identifica visitantes, uma pessoa pode reagir novamente em outro envio; a interface impede apenas envios simultâneos pelo mesmo formulário.
+
+## API de Wrappeds
+
+`GET /api/wrapped/{usuario}` valida o username e retorna em JSON somente o Wrapped já salvo para o ano UTC atual. Se o registro não existir, responde `404`; esta rota não busca dados no GitHub nem cria registros. As respostas usam `Cache-Control: no-store` e não incluem ID interno, contador de views ou credenciais.
+
+`POST /api/wrapped/{usuario}/view` não recebe ID nem corpo com dados do Wrapped. O servidor valida o username, resolve o registro pelo username normalizado e ano UTC atual e chama a função SQL `increment_views` com o ID encontrado internamente. Sucesso retorna `{"success":true}`; username inválido, Wrapped ausente e falha de banco retornam `400`, `404` e `500`, respectivamente. Cada chamada válida conta como uma visualização; não há deduplicação de visitantes. Após incrementar, os caches do ranking são expirados para que a próxima leitura use a contagem atualizada.
 
 ## Getting Started
 

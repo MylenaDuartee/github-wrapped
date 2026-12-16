@@ -144,11 +144,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** expor os dados salvos em JSON e registrar visualizações para alimentar o ranking.
 
-**Arquivos:** criar `app/api/wrapped/[username]/route.ts` para `GET` e `app/api/wrapped/[username]/view/route.ts` para `POST`; conectar a visualização da capa ou do player à contagem de views quando apropriado.
+**Arquivos:** criar `app/api/wrapped/[usuario]/route.ts` para `GET` e `app/api/wrapped/[usuario]/view/route.ts` para `POST`; adicionar em `lib/supabase.ts` a consulta do Wrapped salvo e a operação de incremento por username + ano UTC atual. O `GET` retorna somente o JSON persistido, sem consultar GitHub; o `POST` resolve o ID no servidor, chama `increment_views` e invalida o cache do ranking após sucesso. A conexão da interface à contagem de views fica para a revisão de integração, sem alterar o player nesta etapa.
 
 **Verificação e commit:** validar JSON salvo, 404 para Wrapped inexistente e incremento de views; confirmar reflexo das visualizações no ranking; registrar o aprendizado sobre API Routes no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Route Handlers e métodos `GET` e `POST`.
+**Aprendizado:** Aprendi que Route Handlers do App Router usam `Request`/`Response` e recebem os parâmetros dinâmicos como uma Promise no Next.js 16. O `GET` consulta apenas o Wrapped já persistido para o ano UTC atual e diferencia entrada inválida, registro ausente e erro de banco sem chamar o GitHub. O `POST` não recebe ID do cliente: localiza o registro pelo username normalizado e ano, chama a função SQL e invalida o cache do ranking. Retornar somente dados públicos e definir `Cache-Control: no-store` evita expor colunas internas e servir respostas antigas.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. O build compilou os Route Handlers e gerou as rotas da API. Não fiz chamadas HTTP integradas ao Supabase nesta etapa; especialmente, não executei o `POST` que incrementaria uma visualização. Assim, os status funcionais e a gravação real ficam sem teste ponta a ponta.
 
 ### Etapa 12 — Revisar a experiência completa
 

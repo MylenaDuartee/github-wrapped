@@ -91,6 +91,44 @@ export async function findWrapped(
   return data.data;
 }
 
+/** Increments views for the current-year Wrapped resolved by its public key. */
+export async function incrementWrappedViews(
+  username: string,
+  year: number,
+): Promise<boolean> {
+  const supabase = createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("wrapped")
+    .select("id")
+    .eq("username", username.toLowerCase())
+    .eq("year", year)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Falha ao localizar Wrapped para visualização no Supabase:", {
+      code: error.code,
+    });
+    throw new SupabaseWrappedDataError("leitura");
+  }
+
+  if (!data || typeof data.id !== "string") {
+    return false;
+  }
+
+  const { error: incrementError } = await supabase.rpc("increment_views", {
+    p_wrapped_id: data.id,
+  });
+
+  if (incrementError) {
+    console.error("Falha ao incrementar visualização no Supabase:", {
+      code: incrementError.code,
+    });
+    throw new SupabaseWrappedDataError("gravação");
+  }
+
+  return true;
+}
+
 /** Caches the public ranking projection for one year, not user-specific reads. */
 export async function findMostViewedWrappeds(
   year: number,
