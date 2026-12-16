@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-GitHub Wrapped é uma aplicação acadêmica que transforma dados públicos de um perfil do GitHub em uma retrospectiva visual navegável. A pessoa informa um username, gera ou atualiza o Wrapped e pode percorrer cinco stories, reagir, compartilhar um link público e consultar rankings.
+GitHub Wrapped é uma aplicação acadêmica que transforma dados públicos de um perfil do GitHub em uma retrospectiva visual navegável. A pessoa informa um username, gera ou atualiza o Wrapped e pode percorrer cinco stories, reagir, compartilhar um link público e consultar rankings. Para voltar à Home, há “Voltar para o início” no ranking e “Nova pesquisa” na capa e no resumo final; os três links apontam para `/`.
 
 O ano identifica a edição consultada. Parte das métricas é um retrato atual do perfil e dos repositórios; a aplicação distingue esses dados da atividade pública recente e não os apresenta como histórico anual quando a API não fornece esse histórico.
 
@@ -110,5 +110,7 @@ Não publique URLs fictícias: substitua cada placeholder apenas quando o respec
 ## Estado das verificações ponta a ponta
 
 Na conferência manual da Etapa 12, foram testados no navegador a geração do Wrapped com um perfil real; a exibição das cinco stories e a navegação entre elas; as reações de fogo e palmas, com atualização dos contadores; a atualização dos dados do GitHub; os rankings de visualizações e reações; a navegação do ranking para a capa; o compartilhamento por modal e o acesso direto à página; a cópia do link público e o fechamento do modal. Também foi corrigido e verificado o aviso `URL data outside of Suspense`, movendo a leitura de `params` para limites Suspense apropriados sem remover os Server Components ou o player persistente.
+
+A melhoria de navegação com os links de retorno à Home no ranking, na capa e no resumo final foi implementada no commit `da8a76f` e enviada para `main`. O teste desses três links na aplicação publicada ainda não foi confirmado.
 
 As verificações automatizadas disponíveis são lint e build; o `package.json` não define um script de testes automatizados. Não foram simuladas falhas de rede ou de serviço durante esses testes manuais. As respostas HTTP `400` para usernames inválidos foram verificadas; o comportamento de `404` para Wrapped inexistente e `500` em falha real do Supabase não foi confirmado por teste manual ponta a ponta nessa conferência. A inspeção dos arquivos compilados em `.next/static` não encontrou o valor configurado de `SUPABASE_SECRET_KEY`.
