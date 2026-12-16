@@ -26,7 +26,9 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Verificação e commit:** conferir esquema, variáveis e acesso do servidor ao banco; confirmar que segredos não entram no Git; registrar o aprendizado sobre configuração e segurança no `PLANO.md`; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre configuração dos serviços, variáveis e segurança.
+**Aprendizado:** Aprendi que as credenciais sem o prefixo `NEXT_PUBLIC_` ficam disponíveis no servidor, e que `.env.local` precisa permanecer fora do Git. O cliente Supabase usa a URL base do projeto e a chave secreta apenas no servidor.
+
+**Verificações realizadas:** `npm run lint` e `npm run build` concluídos com sucesso; `git diff --check` sem problemas; `.env.local` confirmado como ignorado pelo Git; consulta somente de leitura à tabela `wrapped` confirmou que o Next.js carregou as variáveis e conectou ao Supabase sem exibir credenciais ou dados.
 
 ### Etapa 2 — Recurso 1: Sistema de roteamento
 
