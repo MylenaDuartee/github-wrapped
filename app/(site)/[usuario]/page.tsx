@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation";
+import { isValidGitHubUsername } from "@/lib/github-username";
+
 export const instant = false;
 
 export default async function UsuarioPage({
@@ -6,6 +9,10 @@ export default async function UsuarioPage({
   params: Promise<{ usuario: string }>;
 }) {
   const { usuario } = await params;
+
+  if (!isValidGitHubUsername(usuario)) {
+    notFound();
+  }
 
   return (
     <main>

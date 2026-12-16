@@ -82,11 +82,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** tratar usuário inexistente, falhas e limites da GitHub API de modo compreensível.
 
-**Arquivos:** criar `app/(site)/[username]/not-found.tsx` e `app/(site)/[username]/[story]/error.tsx`; ajustar páginas para usar `notFound()` quando o perfil não existir.
+**Arquivos:** criar `lib/github-username.ts` para validar localmente o formato do usuário; criar `app/(site)/[usuario]/not-found.tsx` e `app/(site)/[usuario]/[tela]/error.tsx`; ajustar as rotas de perfil, stories e compartilhamento para chamar `notFound()` diante de nomes fora do formato aceito.
 
 **Verificação e commit:** conferir a página própria de usuário inexistente e “Tentar de novo” para falhas ou limites da API; registrar o aprendizado sobre tratamento de erros no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `notFound()`, `not-found.tsx` e `error.tsx`.
+**Aprendizado:** Aprendi que `notFound()` interrompe a renderização do segmento e encaminha para o `not-found.tsx` mais próximo. O `error.tsx` precisa ser Client Component; ele registra erros inesperados, apresenta uma mensagem segura e usa `reset()` para limpar o estado da boundary e tentar renderizar novamente. Sem consultar a GitHub API, esta etapa só consegue detectar nomes fora do formato aceito; confirmar se um nome válido corresponde a uma conta real ficará para a etapa de busca de dados.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. Em servidor local de produção, validei nomes com formato inválido e válido nas rotas de perfil e story, bem como as rotas de compartilhamento; o payload de streaming do caso inválido contém a UI personalizada, e páginas válidas continuam exibindo seu conteúdo e player. Por ser renderizado após o início do streaming, o `notFound()` pode manter HTTP 200 com a interface 404, conforme a documentação do Next.js. O build confirma os arquivos de boundary; não foi adicionada uma falha artificial de produção apenas para exercitar o botão.
 
 ### Etapa 7 — Recurso 6: Server Components
 

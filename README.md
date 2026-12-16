@@ -8,6 +8,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 | Sistema de layouts (Etapa 3) | `app/layout.tsx`, `app/globals.css` e `app/(site)/[usuario]/[tela]/layout.tsx` |
 | Sistema de navegação (Etapa 4) | `components/story-player.tsx`, `components/story-player.module.css` e `app/(site)/[usuario]/[tela]/` |
 | Loading e streaming (Etapa 5) | `app/(site)/[usuario]/[tela]/loading.tsx`, `app/(site)/page.tsx` e `components/home-stream-sections.tsx` |
+| Tratamento de erros (Etapa 6) | `lib/github-username.ts`, `app/(site)/[usuario]/not-found.tsx` e `app/(site)/[usuario]/[tela]/error.tsx` |
 
 ## Getting Started
 
