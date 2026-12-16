@@ -58,11 +58,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** implementar a experiência de stories, com avanço automático, clique e teclado.
 
-**Arquivos:** criar componentes em `components/`, incluindo o player, a barra de progresso e controles; atualizar `app/(site)/[username]/[story]/page.tsx`; adicionar os estilos em `app/globals.css` ou CSS Modules.
+**Arquivos:** criar `components/story-player.tsx` e `components/story-player.module.css` para o shell persistente, barra de progresso e controles; atualizar `app/(site)/[usuario]/[tela]/layout.tsx` para integrar o player existente e `app/(site)/[usuario]/[tela]/page.tsx` para fornecer os parâmetros da story aos controles.
 
 **Verificação e commit:** percorrer stories com `Link`, confirmar avanço automático via `useRouter` e testar navegação por clique e setas; registrar o aprendizado sobre navegação no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `Link`, `useRouter` e navegação interativa.
+**Aprendizado:** Aprendi que `Link` trata a navegação iniciada por clique, enquanto `useRouter` permite navegar por eventos do teclado e por um temporizador. O layout compartilhado mantém o player durante a troca de stories; a página Server Component fornece os parâmetros atuais ao componente interativo, que atualiza a barra de progresso.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. As rotas de story foram verificadas localmente com seus destinos anterior/próximo, e o shell do player mantém a barra de progresso. A compilação validou o avanço automático e os atalhos de teclado; o temporizador e os eventos de teclado não foram exercitados em navegador automatizado.
 
 ### Etapa 5 — Recurso 4: Loading e streaming
 

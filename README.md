@@ -6,6 +6,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 | --- | --- |
 | Sistema de roteamento (Etapa 2) | `app/(site)/page.tsx`, `app/(site)/ranking/page.tsx`, `app/(site)/[usuario]/`, `app/(site)/[usuario]/[tela]/`, `app/(site)/[usuario]/compartilhar/` e `app/(site)/[usuario]/@modal/` |
 | Sistema de layouts (Etapa 3) | `app/layout.tsx`, `app/globals.css` e `app/(site)/[usuario]/[tela]/layout.tsx` |
+| Sistema de navegação (Etapa 4) | `components/story-player.tsx`, `components/story-player.module.css` e `app/(site)/[usuario]/[tela]/` |
 
 ## Getting Started
 

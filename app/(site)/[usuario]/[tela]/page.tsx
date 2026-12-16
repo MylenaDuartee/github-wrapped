@@ -1,3 +1,5 @@
+import { StoryPlayerControls } from "@/components/story-player";
+
 export const instant = false;
 
 export default async function TelaPage({
@@ -11,6 +13,7 @@ export default async function TelaPage({
     <main>
       <h1>Tela {tela}</h1>
       <p>Wrapped de {usuario} — rota /[usuario]/[tela].</p>
+      <StoryPlayerControls usuario={usuario} tela={tela} />
     </main>
   );
 }

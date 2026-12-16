@@ -1,0 +1,43 @@
+.progressSegment {
+  display: block;
+  height: 0.25rem;
+  flex: 1 1 0%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+.progressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: #22c55e;
+}
+
+.progressSegment[data-state="complete"] .progressFill {
+  transform: scaleX(1);
+}
+
+.progressSegment[data-state="active"] .progressFill {
+  animation-name: story-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressSegment[data-state="active"] .progressFill {
+    animation-duration: 1ms !important;
+  }
+}
