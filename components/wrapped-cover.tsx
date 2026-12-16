@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { loadWrappedForUser } from "@/lib/wrapped-data";
+import { WrappedViewTracker } from "@/components/wrapped-view-tracker";
 
 type WrappedCoverProps = {
   username: string;
@@ -34,6 +35,7 @@ export async function WrappedCover({ username }: WrappedCoverProps) {
 
   return (
     <article className="overflow-hidden rounded-[2rem] border border-violet-400/20 bg-gradient-to-br from-violet-500/15 via-fuchsia-500/10 to-cyan-400/15 p-7 shadow-sm sm:p-10">
+      <WrappedViewTracker username={profile.login} year={year} />
       <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
         GitHub Wrapped · {year}
       </p>

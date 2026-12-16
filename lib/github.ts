@@ -25,13 +25,137 @@ export class GitHubUserNotFoundError extends Error {
   }
 }
 
+export type GitHubRateLimitKind = "primary" | "secondary";
+
+export type GitHubRateLimitMetadata = {
+  kind: GitHubRateLimitKind;
+  resource: string | null;
+  limit: number | null;
+  remaining: number | null;
+  resetAt: string | null;
+  retryAfterSeconds: number | null;
+  retryAt: string | null;
+};
+
 export class GitHubRateLimitError extends GitHubApiError {
-  constructor() {
+  constructor(
+    readonly rateLimit: GitHubRateLimitMetadata = {
+      kind: "secondary",
+      resource: null,
+      limit: null,
+      remaining: null,
+      resetAt: null,
+      retryAfterSeconds: 60,
+      retryAt: new Date(Date.now() + 60_000).toISOString(),
+    },
+    status?: number,
+  ) {
     super(
-      "A coleta foi interrompida pelo limite de requisições da GitHub API. Nenhuma métrica parcial foi salva. Aguarde ou configure GITHUB_TOKEN no servidor e tente novamente.",
+      "A coleta foi interrompida por um limite de requisições da GitHub API.",
+      status,
     );
     this.name = "GitHubRateLimitError";
   }
+}
+
+function readPositiveIntegerHeader(headers: Headers, name: string) {
+  const value = headers.get(name);
+  if (!value || !/^\d+$/.test(value)) return null;
+
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function readResetAt(headers: Headers) {
+  const epochSeconds = readPositiveIntegerHeader(headers, "x-ratelimit-reset");
+  if (epochSeconds === null) return null;
+
+  const date = new Date(epochSeconds * 1000);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function readRetryAfter(headers: Headers, now: number) {
+  const value = headers.get("retry-after")?.trim();
+  if (!value) return null;
+
+  if (/^\d+(?:\.\d+)?$/.test(value)) {
+    const seconds = Number(value);
+    if (!Number.isFinite(seconds) || seconds < 0) return null;
+    const retryAt = new Date(now + seconds * 1000);
+    if (Number.isNaN(retryAt.getTime())) return null;
+
+    return {
+      seconds: Math.ceil(seconds),
+      retryAt: retryAt.toISOString(),
+    };
+  }
+
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return null;
+
+  return {
+    seconds: Math.max(0, Math.ceil((date - now) / 1000)),
+    retryAt: new Date(date).toISOString(),
+  };
+}
+
+function laterDate(...dates: Array<string | null>) {
+  const validDates = dates
+    .filter((date): date is string => date !== null)
+    .map((date) => Date.parse(date))
+    .filter(Number.isFinite);
+
+  return validDates.length > 0
+    ? new Date(Math.max(...validDates)).toISOString()
+    : null;
+}
+
+function formatApproximateWait(milliseconds: number) {
+  const minutes = Math.max(1, Math.ceil(milliseconds / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  if (hours === 0) {
+    return `aproximadamente ${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+  }
+
+  if (remainingMinutes === 0) {
+    return `aproximadamente ${hours} ${hours === 1 ? "hora" : "horas"}`;
+  }
+
+  return `aproximadamente ${hours} h e ${remainingMinutes} min`;
+}
+
+/** Formats safe, user-facing guidance without exposing raw response headers. */
+export function formatGitHubRateLimitMessage(
+  metadata: GitHubRateLimitMetadata,
+  now = Date.now(),
+) {
+  const kindMessage =
+    metadata.kind === "primary"
+      ? "A cota horária do GitHub foi atingida."
+      : "O GitHub aplicou uma pausa temporária por excesso de requisições.";
+  const retryAt = metadata.retryAt ? Date.parse(metadata.retryAt) : Number.NaN;
+
+  if (Number.isFinite(retryAt) && retryAt > now) {
+    const localTime = new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "America/Fortaleza",
+    }).format(new Date(retryAt));
+
+    return `${kindMessage} Tente novamente em ${formatApproximateWait(retryAt - now)} (após ${localTime}, horário de Fortaleza).`;
+  }
+
+  if (metadata.kind === "secondary") {
+    return `${kindMessage} Aguarde pelo menos 1 minuto antes de tentar novamente; se o bloqueio persistir, aumente o intervalo de espera.`;
+  }
+
+  if (metadata.resetAt) {
+    return `${kindMessage} O horário estimado de renovação já passou; aguarde 1 minuto e tente novamente.`;
+  }
+
+  return `${kindMessage} Aguarde a renovação da cota antes de tentar novamente.`;
 }
 
 export type GitHubProfileSnapshot = {
@@ -105,10 +229,15 @@ async function requestJson<T>(path: string): Promise<JsonResponse<T>> {
 
   if (!response.ok) {
     const rateLimitRemaining = response.headers.get("x-ratelimit-remaining");
-    const retryAfter = response.headers.get("retry-after");
+    const retryAfterHeader = response.headers.get("retry-after");
+    const retryAfter = readRetryAfter(response.headers, Date.now());
     let secondaryRateLimit = false;
 
-    if (response.status === 403 && rateLimitRemaining !== "0" && !retryAfter) {
+    if (
+      response.status === 403 &&
+      rateLimitRemaining !== "0" &&
+      retryAfterHeader === null
+    ) {
       const errorBody: unknown = await response
         .clone()
         .json()
@@ -119,12 +248,42 @@ async function requestJson<T>(path: string): Promise<JsonResponse<T>> {
         /rate limit|abuse detection/i.test(errorBody.message);
     }
 
-    if (
+    const isRateLimited =
       response.status === 429 ||
       (response.status === 403 &&
-        (rateLimitRemaining === "0" || retryAfter !== null || secondaryRateLimit))
-    ) {
-      throw new GitHubRateLimitError();
+        (rateLimitRemaining === "0" ||
+          retryAfterHeader !== null ||
+          secondaryRateLimit));
+
+    if (isRateLimited) {
+      const kind = rateLimitRemaining === "0" ? "primary" : "secondary";
+      const resetAt = readResetAt(response.headers);
+      let retryAt = laterDate(
+        kind === "primary" ? resetAt : null,
+        retryAfter?.retryAt ?? null,
+      );
+      let retryAfterSeconds = retryAfter?.seconds ?? null;
+
+      if (!retryAt && kind === "secondary") {
+        retryAfterSeconds = 60;
+        retryAt = new Date(Date.now() + 60_000).toISOString();
+      }
+
+      throw new GitHubRateLimitError(
+        {
+          kind,
+          resource: response.headers.get("x-ratelimit-resource"),
+          limit: readPositiveIntegerHeader(response.headers, "x-ratelimit-limit"),
+          remaining: readPositiveIntegerHeader(
+            response.headers,
+            "x-ratelimit-remaining",
+          ),
+          resetAt,
+          retryAfterSeconds,
+          retryAt,
+        },
+        response.status,
+      );
     }
 
     if (response.status === 401) {
@@ -408,7 +567,7 @@ async function fetchGitHubSnapshotUncached(
 type CachedGitHubSnapshot =
   | { status: "ok"; snapshot: GitHubSnapshot }
   | { status: "not-found" }
-  | { status: "rate-limit" }
+  | { status: "rate-limit"; rateLimit: GitHubRateLimitMetadata }
   | { status: "unauthorized" }
   | { status: "unavailable" };
 
@@ -433,7 +592,7 @@ async function getCachedGitHubSnapshot(
 
     if (error instanceof GitHubRateLimitError) {
       cacheLife({ stale: 1, revalidate: 5, expire: 10 });
-      return { status: "rate-limit" };
+      return { status: "rate-limit", rateLimit: error.rateLimit };
     }
 
     if (error instanceof GitHubApiError && error.status === 401) {
@@ -462,7 +621,7 @@ export async function fetchGitHubSnapshot(
   }
 
   if (result.status === "rate-limit") {
-    throw new GitHubRateLimitError();
+    throw new GitHubRateLimitError(result.rateLimit);
   }
 
   if (result.status === "unauthorized") {

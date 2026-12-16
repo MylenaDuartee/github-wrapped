@@ -7,6 +7,7 @@ import {
   GitHubRateLimitError,
   GitHubUserNotFoundError,
   fetchGitHubSnapshot,
+  formatGitHubRateLimitMessage,
 } from "@/lib/github";
 import { calculateWrappedData } from "@/lib/metrics";
 import {
@@ -117,7 +118,7 @@ export async function gerarWrapped(
     if (error instanceof GitHubRateLimitError) {
       return {
         status: "error",
-        message: "A cota do GitHub foi atingida. Aguarde e tente novamente.",
+        message: formatGitHubRateLimitMessage(error.rateLimit),
       };
     }
 

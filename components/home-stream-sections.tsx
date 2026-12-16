@@ -1,5 +1,7 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { WrappedGenerationForm } from "@/components/wrapped-generation-form";
+import { findMostViewedWrappeds } from "@/lib/supabase";
 
 export function HomeSectionFallback({
   label,
@@ -53,6 +55,8 @@ export async function HomeIntroductionSection() {
 
 export async function PopularWrappedsSection() {
   await connection();
+  const year = new Date().getUTCFullYear();
+  const wrappeds = await findMostViewedWrappeds(year);
 
   return (
     <section className="rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-6 sm:p-8">
@@ -62,9 +66,43 @@ export async function PopularWrappedsSection() {
       <h2 className="text-xl font-semibold tracking-tight">
         Wrappeds populares
       </h2>
-      <p className="mt-2 text-sm leading-6 text-zinc-500">
-        As retrospectivas mais vistas aparecerão aqui.
-      </p>
+      {wrappeds.length > 0 ? (
+        <ol className="mt-5 space-y-3">
+          {wrappeds.slice(0, 5).map((wrapped, index) => (
+            <li key={`${wrapped.username}-${wrapped.year}`}>
+              <Link
+                className="flex items-center gap-4 rounded-2xl border border-foreground/10 bg-background/50 p-4 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/5"
+                href={`/${encodeURIComponent(wrapped.username)}`}
+              >
+                <span className="font-mono font-bold text-cyan-600">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {wrapped.name ?? `@${wrapped.username}`}
+                  </span>
+                  <span className="block text-sm text-zinc-500">
+                    @{wrapped.username}
+                  </span>
+                </span>
+                <span className="font-mono text-xs text-zinc-500">
+                  {wrapped.views.toLocaleString("pt-BR")} views
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-sm leading-6 text-zinc-500">
+          Ainda não há Wrappeds populares nesta edição.
+        </p>
+      )}
+      <Link
+        className="mt-5 inline-flex text-sm font-semibold text-violet-500 underline-offset-4 hover:underline"
+        href="/ranking"
+      >
+        Ver os dois rankings
+      </Link>
     </section>
   );
 }

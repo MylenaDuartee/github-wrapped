@@ -8,6 +8,7 @@ import type {
 import { ReactionControls } from "@/components/reaction-controls";
 import { WrappedGenerationForm } from "@/components/wrapped-generation-form";
 import { findReactionCounts } from "@/lib/supabase";
+import { WrappedViewTracker } from "@/components/wrapped-view-tracker";
 
 type WrappedStoryProps = {
   username: string;
@@ -46,6 +47,7 @@ export async function WrappedStory({ username, story }: WrappedStoryProps) {
 
   return (
     <article className="flex flex-1 flex-col justify-center gap-8">
+      <WrappedViewTracker username={wrapped.profile.login} year={wrapped.year} />
       <header>
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
           {heading.eyebrow} · {wrapped.year}

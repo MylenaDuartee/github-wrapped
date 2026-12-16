@@ -4,6 +4,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import {
   MOST_VIEWED_WRAPPEDS_TAG,
+  MOST_REACTED_WRAPPEDS_TAG,
+  mostReactedWrappedsYearTag,
   mostViewedWrappedsYearTag,
   wrappedReactionsCacheTag,
 } from "@/lib/cache-tags";
@@ -19,11 +21,19 @@ export type MostViewedWrapped = {
   starsReceived: number;
 };
 
+export type MostReactedWrapped = {
+  username: string;
+  year: number;
+  totalReactions: number;
+};
+
 export type ReactionKind = "fogo" | "palmas" | "uau";
 
 export type ReactionCounts = Record<ReactionKind, number>;
 
 const reactionKinds: ReactionKind[] = ["fogo", "palmas", "uau"];
+const SUPABASE_PAGE_SIZE = 1000;
+const REACTION_ID_BATCH_SIZE = 50;
 
 export class WrappedRecordNotFoundError extends Error {
   constructor() {
@@ -181,6 +191,111 @@ export async function findMostViewedWrappeds(
       starsReceived: row.data.metrics.starsReceived,
     };
   });
+}
+
+/** Caches exact reaction totals for the current year's public ranking. */
+export async function findMostReactedWrappeds(
+  year: number,
+): Promise<MostReactedWrapped[]> {
+  "use cache";
+
+  cacheLife({ stale: 5, revalidate: 30, expire: 300 });
+  cacheTag(MOST_REACTED_WRAPPEDS_TAG, mostReactedWrappedsYearTag(year));
+
+  const supabase = createSupabaseServerClient();
+  const wrappedRows: Array<{ id: string; username: string; year: number }> = [];
+
+  for (let offset = 0; ; offset += SUPABASE_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("wrapped")
+      .select("id,username,year")
+      .eq("year", year)
+      .order("username", { ascending: true })
+      .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error("Falha ao consultar Wrappeds para o ranking de reações:", {
+        code: error.code,
+      });
+      throw new SupabaseWrappedDataError("leitura");
+    }
+
+    if (!data) break;
+
+    for (const row of data) {
+      if (
+        typeof row.id !== "string" ||
+        typeof row.username !== "string" ||
+        row.year !== year
+      ) {
+        console.error("O Supabase retornou uma linha inválida para o ranking de reações.");
+        throw new SupabaseWrappedDataError("leitura");
+      }
+      wrappedRows.push({ id: row.id, username: row.username, year: row.year });
+    }
+
+    if (data.length < SUPABASE_PAGE_SIZE) break;
+  }
+
+  const reactionTotals = new Map<string, number>();
+
+  for (
+    let wrappedOffset = 0;
+    wrappedOffset < wrappedRows.length;
+    wrappedOffset += REACTION_ID_BATCH_SIZE
+  ) {
+    const batch = wrappedRows.slice(
+      wrappedOffset,
+      wrappedOffset + REACTION_ID_BATCH_SIZE,
+    );
+    const ids = batch.map(({ id }) => id);
+
+    for (let offset = 0; ; offset += SUPABASE_PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("reactions")
+        .select("wrapped_id")
+        .in("wrapped_id", ids)
+        .order("wrapped_id", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
+
+      if (error) {
+        console.error("Falha ao consultar reações para o ranking:", {
+          code: error.code,
+        });
+        throw new SupabaseWrappedDataError("leitura");
+      }
+
+      if (!data) break;
+
+      for (const reaction of data) {
+        if (typeof reaction.wrapped_id !== "string") {
+          console.error("O Supabase retornou uma reação inválida para o ranking.");
+          throw new SupabaseWrappedDataError("leitura");
+        }
+        reactionTotals.set(
+          reaction.wrapped_id,
+          (reactionTotals.get(reaction.wrapped_id) ?? 0) + 1,
+        );
+      }
+
+      if (data.length < SUPABASE_PAGE_SIZE) break;
+    }
+  }
+
+  return wrappedRows
+    .map(({ id, username, year: wrappedYear }) => ({
+      username,
+      year: wrappedYear,
+      totalReactions: reactionTotals.get(id) ?? 0,
+    }))
+    .filter(({ totalReactions }) => totalReactions > 0)
+    .sort(
+      (a, b) =>
+        b.totalReactions - a.totalReactions ||
+        a.username.localeCompare(b.username),
+    )
+    .slice(0, 10);
 }
 
 async function findWrappedId(username: string, year: number) {
