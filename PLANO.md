@@ -94,11 +94,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** construir as telas iniciais com dados renderizados no servidor e limitar componentes cliente às interações.
 
-**Arquivos:** atualizar páginas e layouts em `app/(site)/`; criar componentes em `components/` para a capa e cards de stories. A capa mostrará avatar, nome e ano; as stories começarão a exibir números do ano, linguagens, repositório destaque, ritmo e resumo. `'use client'` ficará nos componentes interativos do player, formulário e reações.
+**Arquivos:** atualizar `app/(site)/[usuario]/page.tsx` e `app/(site)/[usuario]/[tela]/page.tsx`; criar `components/wrapped-cover.tsx` e `components/wrapped-story.tsx` como Server Components. A capa mostrará avatar ilustrativo, nome e ano; as cinco stories terão conteúdo-base sem métricas reais. O valor atual do ano será lido no servidor com `io()` dentro de limites Suspense. `'use client'` ficará restrito ao player, à boundary de erro e, nas próximas etapas, aos componentes interativos do formulário e das reações.
 
 **Verificação e commit:** confirmar que as páginas de dados são Server Components e que credenciais ou chamadas privadas não chegam ao navegador; registrar o aprendizado sobre Server Components no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre Server Components, Client Components e limites de segurança.
+**Aprendizado:** Aprendi que páginas e layouts são Server Components por padrão. A diretiva `'use client'` cria uma fronteira e inclui no grafo cliente os módulos importados por esse componente; por isso, deve ficar restrita a interfaces que precisam de estado, efeitos ou eventos. Um Server Component pode compor o player cliente e passar propriedades simples sem transformar a página inteira em cliente. Com Cache Components, um valor atual como `new Date()` precisa ser lido depois de `await io()` em um trecho envolto por Suspense, em vez de entrar no prerender. Manter a leitura de dados e segredos no servidor evita expô-los ao navegador.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. As rotas de capa e das cinco stories renderizam o conteúdo-base no servidor; o player continua interativo no limite cliente e no layout persistente. A inspeção das diretivas confirma que não foi adicionada uma fronteira cliente ampla; não houve chamadas à GitHub API ou ao Supabase nesta etapa.
 
 ### Etapa 8 — Recurso 7: Busca de dados
 

@@ -1,4 +1,9 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import {
+  WrappedCover,
+  WrappedCoverFallback,
+} from "@/components/wrapped-cover";
 import { isValidGitHubUsername } from "@/lib/github-username";
 
 export const instant = false;
@@ -15,9 +20,10 @@ export default async function UsuarioPage({
   }
 
   return (
-    <main>
-      <h1>Wrapped de {usuario}</h1>
-      <p>Rota dinâmica /[usuario].</p>
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <Suspense fallback={<WrappedCoverFallback username={usuario} />}>
+        <WrappedCover username={usuario} />
+      </Suspense>
     </main>
   );
 }
