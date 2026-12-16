@@ -1,5 +1,8 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
+import { githubProfileCacheTag } from "@/lib/cache-tags";
+
 const GITHUB_API = "https://api.github.com";
 const API_VERSION = "2026-03-10";
 const PER_PAGE = 100;
@@ -385,8 +388,8 @@ async function fetchRecentPublicEvents(username: string) {
   return events.slice(0, MAX_PUBLIC_EVENTS);
 }
 
-/** Fetches only public GitHub data. No raw API response is returned to the UI. */
-export async function fetchGitHubSnapshot(
+/** Fetches and validates public GitHub data before it enters the cache. */
+async function fetchGitHubSnapshotUncached(
   username: string,
 ): Promise<GitHubSnapshot> {
   const profile = await fetchUserProfile(username);
@@ -400,4 +403,45 @@ export async function fetchGitHubSnapshot(
   );
 
   return { profile, repositories, languagesByRepository, publicEvents };
+}
+
+type CachedGitHubSnapshot =
+  | { found: true; snapshot: GitHubSnapshot }
+  | { found: false };
+
+/** Caches only the validated public snapshot, never the token or raw responses. */
+async function getCachedGitHubSnapshot(
+  username: string,
+): Promise<CachedGitHubSnapshot> {
+  "use cache";
+
+  cacheTag(githubProfileCacheTag(username));
+
+  try {
+    const snapshot = await fetchGitHubSnapshotUncached(username);
+    cacheLife({ stale: 30, revalidate: 300, expire: 3600 });
+    return { found: true, snapshot };
+  } catch (error) {
+    if (error instanceof GitHubUserNotFoundError) {
+      // Keep negative results brief so a newly created account appears quickly.
+      cacheLife({ stale: 1, revalidate: 5, expire: 30 });
+      return { found: false };
+    }
+
+    throw error;
+  }
+}
+
+/** Fetches only public GitHub data. No raw API response is returned to the UI. */
+export async function fetchGitHubSnapshot(
+  username: string,
+): Promise<GitHubSnapshot> {
+  const result = await getCachedGitHubSnapshot(username.toLowerCase());
+
+  if (!result.found) {
+    // Recreate the expected error outside the cache serialization boundary.
+    throw new GitHubUserNotFoundError();
+  }
+
+  return result.snapshot;
 }

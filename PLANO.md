@@ -120,11 +120,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** reaproveitar dados calculados, acelerar telas e ranking e controlar atualizações.
 
-**Arquivos:** atualizar `lib/github.ts` com `'use cache'`, `cacheLife` e `cacheTag`; adicionar consultas cacheadas para o ranking e Wrappeds mais vistos ou reagidos; preparar a invalidação por tag para geração, atualização e reação.
+**Arquivos:** atualizar `lib/github.ts` para cachear o snapshot público do GitHub por username normalizado, com `cacheLife` e tag por perfil; adicionar em `lib/supabase.ts` uma consulta cacheada dos Wrappeds mais vistos no ano, com tags do ranking; conectar a consulta à página `/ranking`; criar `lib/cache-tags.ts` e `lib/cache-invalidation.ts` para centralizar tags e preparar `updateTag` para atualizações futuras. As leituras individuais `findWrapped` e gravações `saveWrapped` do Supabase permanecem fora do cache para preservar a consistência do registro durável.
 
 **Verificação e commit:** conferir reutilização do cache e sua invalidação após mudanças; registrar o aprendizado sobre cache no `PLANO.md`; documentar o recurso no README; criar um commit.
 
-**Aprendizado:** registrar, com minhas próprias palavras, o que aprendi sobre `'use cache'`, `cacheLife`, `cacheTag` e invalidação.
+**Aprendizado:** Aprendi que o cache do Next.js é temporário e reduz consultas repetidas, enquanto o Supabase continua guardando o Wrapped de forma durável por username e ano. Por isso cacheio o snapshot público do GitHub sem o ano, cacheio o ranking separadamente para cada ano e mantenho a leitura e a gravação individuais do Supabase fora do cache. `cacheLife` determina por quanto tempo cada resultado pode ser reutilizado, e `cacheTag` permite identificar os dados para invalidação. `updateTag` só pode ser chamado de dentro de uma Server Action; deixei a função de invalidação preparada para as etapas futuras sem mudar o fluxo atual nem antecipar a criação de Actions. As projeções cacheadas contêm apenas dados públicos validados, sem tokens ou respostas brutas.
+
+**Verificações realizadas:** `npm run lint`, `npm run build` e `git diff --check` concluídos com sucesso. O build compilou TypeScript e gerou `/ranking` como rota parcialmente prerenderizada, com o conteúdo dinâmico do ranking sob Suspense. A leitura do ranking é cacheada pelo ano, e as consultas individuais do Supabase continuam fora do cache. Não medi uma reutilização em múltiplas requisições nem executei `updateTag` por uma gravação real; isso depende da integração de Server Actions, ainda não implementada nesta etapa.
 
 ### Etapa 10 — Recurso 9: Server Actions
 
