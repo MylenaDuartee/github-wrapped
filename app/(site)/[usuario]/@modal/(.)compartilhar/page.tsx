@@ -1,9 +1,25 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { ShareModal } from "@/components/share-modal";
+import { ShareRouteFallback } from "@/components/url-route-fallbacks";
+import { WrappedShareContent } from "@/components/wrapped-share-content";
 import { isValidGitHubUsername } from "@/lib/github-username";
 
-export const instant = false;
+export default function CompartilharModalPage({
+  params,
+}: {
+  params: Promise<{ usuario: string }>;
+}) {
+  return (
+    <ShareModal>
+      <Suspense fallback={<ShareRouteFallback />}>
+        <ShareModalContent params={params} />
+      </Suspense>
+    </ShareModal>
+  );
+}
 
-export default async function CompartilharModalPage({
+async function ShareModalContent({
   params,
 }: {
   params: Promise<{ usuario: string }>;
@@ -14,9 +30,5 @@ export default async function CompartilharModalPage({
     notFound();
   }
 
-  return (
-    <div role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
-      <h2 id="share-modal-title">Compartilhar Wrapped</h2>
-    </div>
-  );
+  return <WrappedShareContent username={usuario} />;
 }

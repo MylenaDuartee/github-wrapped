@@ -6,9 +6,21 @@ import {
 } from "@/components/wrapped-cover";
 import { isValidGitHubUsername } from "@/lib/github-username";
 
-export const instant = false;
+export default function UsuarioPage({
+  params,
+}: {
+  params: Promise<{ usuario: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <Suspense fallback={<WrappedCoverFallback />}>
+        <UsuarioCover params={params} />
+      </Suspense>
+    </main>
+  );
+}
 
-export default async function UsuarioPage({
+async function UsuarioCover({
   params,
 }: {
   params: Promise<{ usuario: string }>;
@@ -19,11 +31,5 @@ export default async function UsuarioPage({
     notFound();
   }
 
-  return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <Suspense fallback={<WrappedCoverFallback username={usuario} />}>
-        <WrappedCover username={usuario} />
-      </Suspense>
-    </main>
-  );
+  return <WrappedCover username={usuario} />;
 }

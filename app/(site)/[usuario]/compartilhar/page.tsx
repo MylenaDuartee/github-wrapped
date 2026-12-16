@@ -1,9 +1,24 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { WrappedShareContent } from "@/components/wrapped-share-content";
+import { ShareRouteFallback } from "@/components/url-route-fallbacks";
 import { isValidGitHubUsername } from "@/lib/github-username";
 
-export const instant = false;
+export default function CompartilharPage({
+  params,
+}: {
+  params: Promise<{ usuario: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
+      <Suspense fallback={<ShareRouteFallback />}>
+        <SharePageContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
 
-export default async function CompartilharPage({
+async function SharePageContent({
   params,
 }: {
   params: Promise<{ usuario: string }>;
@@ -14,10 +29,5 @@ export default async function CompartilharPage({
     notFound();
   }
 
-  return (
-    <main>
-      <h1>Compartilhar Wrapped</h1>
-      <p>Rota completa /[usuario]/compartilhar.</p>
-    </main>
-  );
+  return <WrappedShareContent username={usuario} />;
 }

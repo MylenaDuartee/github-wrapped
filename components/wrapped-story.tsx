@@ -1,4 +1,5 @@
 import { loadWrappedForUser } from "@/lib/wrapped-data";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type {
   WrappedActivityMetric,
@@ -256,6 +257,12 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
         username={wrapped.profile.login}
         year={wrapped.year}
       />
+      <Link
+        className="inline-flex min-h-11 min-w-56 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/10 px-5 py-3 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-500/15 focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-violet-300"
+        href={`/${encodeURIComponent(wrapped.profile.login)}/compartilhar`}
+      >
+        Compartilhar Wrapped
+      </Link>
     </div>
   );
 }

@@ -3,11 +3,7 @@ import Link from "next/link";
 import { loadWrappedForUser } from "@/lib/wrapped-data";
 import { WrappedViewTracker } from "@/components/wrapped-view-tracker";
 
-type WrappedCoverProps = {
-  username: string;
-};
-
-export function WrappedCoverFallback({ username }: WrappedCoverProps) {
+export function WrappedCoverFallback({ username }: { username?: string }) {
   return (
     <section
       aria-label="Preparando capa do Wrapped"
@@ -20,13 +16,21 @@ export function WrappedCoverFallback({ username }: WrappedCoverProps) {
         <div className="size-24 animate-pulse rounded-full bg-foreground/10" />
         <div className="flex-1 space-y-3">
           <div className="h-4 w-32 animate-pulse rounded-lg bg-foreground/10" />
-          <p className="text-2xl font-bold tracking-tight">@{username}</p>
+          {username ? (
+            <p className="text-2xl font-bold tracking-tight">@{username}</p>
+          ) : (
+            <div className="h-7 w-40 animate-pulse rounded-lg bg-foreground/10" />
+          )}
           <div className="h-4 w-48 animate-pulse rounded-lg bg-foreground/10" />
         </div>
       </div>
     </section>
   );
 }
+
+type WrappedCoverProps = {
+  username: string;
+};
 
 export async function WrappedCover({ username }: WrappedCoverProps) {
   const wrapped = await loadWrappedForUser(username);
