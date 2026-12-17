@@ -182,18 +182,17 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Finalidade:** concluir a revisão da entrega acadêmica, publicar a aplicação e preparar a apresentação e o envio final.
 
-**Roteiro pendente:**
+**Andamento concluído:** o `README.md` foi revisado, mantém o mapa dos 10 recursos, apresenta instruções de instalação/configuração/execução e agora contém os links de entrega fornecidos. A revisão da documentação também conferiu a presença e coerência de `supabase/schema.sql`, as três variáveis sem valores em `.env.example` e a regra do `.gitignore` que protege `.env.local`. A aplicação foi publicada na Vercel e o vídeo foi gravado e publicado no YouTube como não listado, conforme informado para esta etapa.
 
-1. Revisar o `README.md`, confirmar que a instalação, as variáveis, a tabela dos 10 recursos e as limitações documentadas correspondem aos arquivos e ao comportamento atuais. Substituir os placeholders dos links somente quando as URLs reais estiverem disponíveis.
-2. Revisar `PLANO.md`, `supabase/schema.sql`, `.env.example` e `.gitignore`; confirmar que os registros de verificação distinguem inspeção, testes manuais e verificações automatizadas e que nenhum segredo está versionado.
-3. Configurar na Vercel as variáveis necessárias exclusivamente no ambiente de servidor, publicar a aplicação conectada ao Supabase em nuvem e verificar a URL pública e os fluxos essenciais sem registrar resultados antes de testá-los.
-4. Preparar e gravar um vídeo narrado de até cinco minutos para o YouTube. Apresentar o app como evidência e abordar primeira impressão, pontos positivos, dificuldades, comparação e avaliação crítica do Next.js.
-5. Executar as verificações finais disponíveis (`npm ci` quando necessário, `npm run lint`, `npm run build` e `git diff --check`) e registrar os resultados reais.
-6. Reunir as URLs reais do repositório, da aplicação publicada e do vídeo, e enviar os links pelo Google Classroom dentro do prazo do enunciado.
+**Links registrados:** repositório `https://github.com/MylenaDuartee/github-wrapped`; aplicação `https://github-wrapped-ten-gamma.vercel.app/`; vídeo não listado `https://youtu.be/39HDF_yPKv0`.
 
-**Verificação e commit:** pendente até a conclusão do roteiro. Conferir a documentação, a publicação e o vídeo; confirmar que os três links são reais e acessíveis; registrar os resultados e, depois, criar o commit final. O envio pelo Classroom também permanece pendente.
+**Verificações desta atualização:** `npm.cmd run lint` passou. A primeira execução de `npm.cmd run build` falhou porque a rede do ambiente não alcançou Google Fonts para baixar Geist e Geist Mono; repetido com acesso à rede, o build passou, incluindo TypeScript e geração das rotas. `git diff --check` passou; o Git apresentou apenas avisos de conversão LF/CRLF nos arquivos Markdown. Não foi realizada nesta etapa uma verificação funcional da aplicação publicada; os links foram registrados conforme fornecidos. As limitações de testes ponta a ponta da Etapa 12 permanecem descritas no README.
 
-**Aprendizado:** pendente. Escrever com minhas próprias palavras somente após concluir a revisão, a publicação, a apresentação e a entrega.
+**A confirmar:** envio dos links pelo Google Classroom. Essa atividade não foi informada como concluída.
+
+**Verificação e commit:** a revisão documental e os checks desta atualização foram concluídos. O commit final não foi realizado e permanece pendente de autorização.
+
+**Aprendizado:** pendente. Registrar com minhas próprias palavras após concluir a entrega e refletir sobre a documentação, publicação e apresentação.
 
 ## Conferência dos 10 recursos obrigatórios do Next.js
 

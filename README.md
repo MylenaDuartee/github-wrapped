@@ -10,7 +10,7 @@ O ano identifica a edição consultada. Parte das métricas é um retrato atual 
 - TypeScript e React.
 - GitHub REST API para dados públicos de perfis, repositórios, linguagens e eventos.
 - Supabase/PostgreSQL para persistência dos Wrappeds, reações e visualizações.
-- Vercel como plataforma prevista para publicação.
+- Vercel para hospedagem da aplicação publicada.
 
 ## Pré-requisitos
 
@@ -101,11 +101,9 @@ O cliente evita repetir a visualização do mesmo Wrapped durante a navegação 
 
 ## Links de entrega
 
-- Repositório: **[PREENCHER: URL pública do repositório GitHub]**
-- Aplicação publicada: **[PREENCHER: URL pública da aplicação na Vercel]**
-- Vídeo de apresentação: **[PREENCHER: URL do vídeo público ou não listado no YouTube]**
-
-Não publique URLs fictícias: substitua cada placeholder apenas quando o respectivo entregável estiver disponível.
+- Repositório: [GitHub](https://github.com/MylenaDuartee/github-wrapped)
+- Aplicação publicada: [GitHub Wrapped na Vercel](https://github-wrapped-ten-gamma.vercel.app/)
+- Vídeo de apresentação: [YouTube — não listado](https://youtu.be/39HDF_yPKv0)
 
 ## Estado das verificações ponta a ponta
 
