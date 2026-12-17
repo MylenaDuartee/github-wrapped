@@ -160,6 +160,3 @@ Entre os recursos verificados estão:
 - Navegação entre as páginas da aplicação.
 
 Também foram executados `npm run lint` e `npm run build`, ambos concluídos com sucesso na revisão final.
-
-Alguns cenários de falha de serviços externos e os três links de retorno à Home na versão publicada ainda não tiveram confirmação de teste ponta a ponta.
-
