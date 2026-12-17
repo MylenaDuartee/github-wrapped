@@ -18,32 +18,32 @@ type WrappedStoryProps = {
 
 const storyHeadings: Record<string, { eyebrow: string; title: string }> = {
   numeros: {
-    eyebrow: "Seu perfil agora",
-    title: "Seu perfil em números.",
+    eyebrow: "Visão geral",
+    title: "Números do perfil.",
   },
   linguagens: {
     eyebrow: "Linguagens em destaque",
-    title: "Seu código, em cores.",
+    title: "Linguagens em destaque.",
   },
   destaque: {
     eyebrow: "Projeto em destaque",
-    title: "Um repositório que brilha.",
+    title: "Repositório em destaque.",
   },
   ritmo: {
     eyebrow: "Atividade pública recente",
-    title: "Seu ritmo recente no GitHub.",
+    title: "Atividade recente no GitHub.",
   },
   resumo: {
-    eyebrow: "Seu resumo",
-    title: "Seu Wrapped em poucas linhas.",
+    eyebrow: "Resumo do perfil",
+    title: "Resumo do perfil.",
   },
 };
 
 export async function WrappedStory({ username, story }: WrappedStoryProps) {
   const wrapped = await loadWrappedForUser(username);
   const heading = storyHeadings[story] ?? {
-    eyebrow: "Seu perfil",
-    title: "Uma história do seu GitHub.",
+    eyebrow: "Perfil",
+    title: "Uma história deste perfil no GitHub.",
   };
 
   return (
@@ -245,7 +245,7 @@ function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
         <>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-sm font-semibold text-white">Seu ritmo por dia da semana</h2>
+              <h2 className="text-sm font-semibold text-white">Atividade por dia da semana</h2>
               <span className="text-xs text-slate-300/60">horário UTC</span>
             </div>
             <ul className="grid grid-cols-4 gap-3 sm:grid-cols-7">
@@ -395,7 +395,7 @@ function SnapshotNotice({ generatedAt, year }: { generatedAt: string; year: numb
   return (
     <aside className="rounded-2xl border border-violet-300/15 bg-gradient-to-r from-violet-500/[0.08] to-cyan-500/[0.05] px-4 py-4 sm:px-5">
       <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-violet-200/80">
-        Seu perfil na consulta
+        Perfil na consulta
       </p>
       <p className="mt-2 text-sm leading-6 text-slate-300/70">
         Estes dados refletem o perfil em {formatSnapshotDate(generatedAt)}; não
