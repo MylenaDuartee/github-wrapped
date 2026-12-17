@@ -18,46 +18,46 @@ type WrappedStoryProps = {
 
 const storyHeadings: Record<string, { eyebrow: string; title: string }> = {
   numeros: {
-    eyebrow: "Retrato atual do perfil",
-    title: "Os números registrados nesta consulta.",
+    eyebrow: "Seu perfil agora",
+    title: "Seu perfil em números.",
   },
   linguagens: {
-    eyebrow: "Linguagens nos repositórios atuais",
-    title: "O código público encontrado nesta consulta.",
+    eyebrow: "Linguagens em destaque",
+    title: "Seu código, em cores.",
   },
   destaque: {
-    eyebrow: "Repositório atual em destaque",
-    title: "O repositório com mais estrelas agora.",
+    eyebrow: "Projeto em destaque",
+    title: "Um repositório que brilha.",
   },
   ritmo: {
     eyebrow: "Atividade pública recente",
-    title: "Eventos visíveis na janela recente da API.",
+    title: "Seu ritmo recente no GitHub.",
   },
   resumo: {
-    eyebrow: "Resumo do perfil consultado",
-    title: "Um retrato dos dados disponíveis nesta consulta.",
+    eyebrow: "Seu resumo",
+    title: "Seu Wrapped em poucas linhas.",
   },
 };
 
 export async function WrappedStory({ username, story }: WrappedStoryProps) {
   const wrapped = await loadWrappedForUser(username);
   const heading = storyHeadings[story] ?? {
-    eyebrow: "Dados do perfil",
-    title: "Uma história dos dados atuais disponíveis no GitHub.",
+    eyebrow: "Seu perfil",
+    title: "Uma história do seu GitHub.",
   };
 
   return (
-    <article className="flex flex-1 flex-col justify-center gap-8">
+    <article className="flex flex-1 flex-col justify-center gap-6 py-2 sm:gap-8">
       <WrappedViewTracker username={wrapped.profile.login} year={wrapped.year} />
-      <header>
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-violet-500">
-          {heading.eyebrow} · {wrapped.year}
+      <header className="space-y-4">
+        <p className="inline-flex rounded-full border border-violet-300/20 bg-violet-500/10 px-3 py-1.5 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-violet-300">
+          {heading.eyebrow} <span className="mx-2 text-slate-500">·</span> {wrapped.year}
         </p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="max-w-3xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
           {heading.title}
         </h1>
-        <p className="mt-4 leading-7 text-zinc-500">
-          Dados públicos de @{wrapped.profile.login} consultados no GitHub.
+        <p className="max-w-2xl text-sm leading-6 text-slate-300/70 sm:text-base sm:leading-7">
+          GitHub de @{wrapped.profile.login}.
         </p>
       </header>
 
@@ -90,7 +90,7 @@ function NumbersStory({ wrapped }: { wrapped: WrappedData }) {
   const { metrics } = wrapped;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3">
       <MetricCard label="Repositórios públicos" value={metrics.publicRepositories} />
       <MetricCard label="Seguidores" value={metrics.followers} />
       <MetricCard label="Estrelas nos repositórios públicos" value={metrics.starsReceived} />
@@ -107,28 +107,32 @@ function LanguagesStory({
 }) {
   return (
     <DataPanel>
-      <p className="mb-5 text-sm text-zinc-500">
-        Linguagens ordenadas pelos bytes de código reportados pelos repositórios
-        públicos no retrato salvo. A lista é agregada sobre os repositórios
-        consultados, não representa linguagens usadas durante o ano de referência.
+      <p className="mb-7 max-w-2xl text-sm leading-6 text-slate-300/70">
+        Proporção de bytes de código nos repositórios públicos consultados. Não
+        representa o uso de linguagens ao longo do ano.
       </p>
       {languages.length > 0 ? (
-        <ul className="space-y-5">
-          {languages.map((language) => (
-            <li key={language.name}>
-              <div className="mb-2 flex items-baseline justify-between gap-4">
-                <span className="font-semibold">{language.name}</span>
-                <span className="font-mono text-sm text-zinc-500">
+        <ul className="space-y-3">
+          {languages.map((language, index) => (
+            <li
+              className={`rounded-2xl border p-4 sm:p-5 ${index === 0 ? "border-violet-300/30 bg-gradient-to-r from-violet-500/15 to-cyan-500/10" : "border-white/10 bg-slate-950/35"}`}
+              key={language.name}
+            >
+              <div className="mb-3 flex items-baseline justify-between gap-4">
+                <span className={`font-semibold ${index === 0 ? "text-lg text-white sm:text-xl" : "text-slate-100"}`}>
+                  {language.name}
+                </span>
+                <span className="font-mono text-sm tabular-nums text-slate-300/75">
                   {formatBytes(language.bytes)}
                 </span>
               </div>
               <div
                 aria-label={`${language.name}: ${formatBytes(language.bytes)} de código`}
-                className="h-2 overflow-hidden rounded-full bg-foreground/10"
+                className="h-3 overflow-hidden rounded-full bg-white/10"
                 role="img"
               >
                 <span
-                  className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500"
+                  className={`block h-full rounded-full bg-gradient-to-r ${index === 0 ? "from-violet-400 via-fuchsia-400 to-cyan-300" : "from-violet-600 to-cyan-500"}`}
                   style={{
                     width: `${Math.max(2, (language.bytes / totalBytes) * 100)}%`,
                   }}
@@ -138,9 +142,8 @@ function LanguagesStory({
           ))}
         </ul>
       ) : (
-        <p className="text-sm leading-6 text-zinc-500">
-          A GitHub API não forneceu dados de linguagens para os repositórios
-          públicos deste perfil.
+        <p className="text-sm leading-6 text-slate-300/70">
+          Sem dados de linguagens para os repositórios públicos consultados.
         </p>
       )}
     </DataPanel>
@@ -154,7 +157,7 @@ function FeaturedRepositoryStory({ wrapped }: { wrapped: WrappedData }) {
     return (
       <DataPanel>
         <p className="text-zinc-500">
-          A GitHub API não retornou repositórios públicos para este perfil.
+          Nenhum repositório público foi encontrado nesta consulta.
         </p>
       </DataPanel>
     );
@@ -162,64 +165,158 @@ function FeaturedRepositoryStory({ wrapped }: { wrapped: WrappedData }) {
 
   return (
     <DataPanel>
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">
-        Mais estrelas acumuladas entre os repositórios públicos consultados
+      <p className="inline-flex rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-cyan-200">
+        Projeto com mais estrelas
       </p>
-      <a
-        className="mt-3 inline-flex text-xl font-bold text-violet-500 underline-offset-4 hover:underline"
-        href={repository.url}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {repository.fullName}
-      </a>
-      <p className="mt-2 leading-6 text-zinc-500">
-        {repository.description ?? "O GitHub não fornece uma descrição para este repositório."}
-      </p>
-      <p className="mt-5 font-mono text-sm font-semibold">
-        {repository.stars.toLocaleString("pt-BR")} estrelas
-      </p>
+      <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="min-w-0">
+          <a
+            className="inline-flex break-all text-2xl font-black tracking-tight text-white underline decoration-violet-400/50 decoration-2 underline-offset-8 transition-colors hover:text-cyan-200 sm:text-3xl"
+            href={repository.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {repository.fullName}
+          </a>
+          <p className="mt-5 max-w-xl leading-7 text-slate-300/75">
+            {repository.description ?? "Sem descrição informada."}
+          </p>
+        </div>
+        <div className="min-w-36 rounded-2xl border border-amber-200/15 bg-gradient-to-br from-amber-300/10 to-violet-400/10 p-5 sm:text-center">
+          <span aria-hidden="true" className="text-2xl">★</span>
+          <p className="mt-2 font-mono text-4xl font-black tabular-nums text-white">
+            {repository.stars.toLocaleString("pt-BR")}
+          </p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300/70">
+            estrelas
+          </p>
+        </div>
+      </div>
     </DataPanel>
   );
 }
 
 function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
+  const weekdayLabels = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const weekdayCounts = Array.from({ length: 7 }, () => 0);
+
+  for (const { date, events } of activity.days) {
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    weekdayCounts[weekday] += events;
+  }
+
+  const busiestWeekdayCount = Math.max(...weekdayCounts);
+  const busiestDay = activity.days.reduce<(typeof activity.days)[number] | null>(
+    (current, day) => (!current || day.events > current.events ? day : current),
+    null,
+  );
+
   return (
-    <section className="rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-cyan-400/10 via-sky-500/10 to-emerald-400/10 p-6 sm:p-8">
-      <p className="mb-5 inline-flex rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+    <section className="overflow-hidden rounded-3xl border border-cyan-300/20 bg-gradient-to-br from-slate-950 via-[#101a35] to-[#17102f] p-5 text-slate-100 shadow-xl shadow-cyan-950/20 sm:p-8">
+      <p className="mb-5 inline-flex rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-cyan-200">
         Janela recente · atividade pública
       </p>
-      <p className="text-2xl font-bold">
-        {activity.publicEvents.toLocaleString("pt-BR")} eventos públicos retornados
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-5xl font-black leading-none tracking-tight tabular-nums text-white sm:text-6xl">
+            {activity.publicEvents.toLocaleString("pt-BR")}
+          </p>
+          <p className="mt-3 text-sm font-medium text-slate-300/75">
+            eventos públicos recentes
+          </p>
+        </div>
+        {busiestDay ? (
+          <div className="rounded-2xl border border-violet-200/15 bg-violet-400/10 px-4 py-3 sm:min-w-44">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-violet-200/75">
+              Dia com mais eventos
+            </p>
+            <p className="mt-1 font-semibold text-white">
+              {new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "numeric", month: "short" }).format(
+                new Date(`${busiestDay.date}T00:00:00Z`),
+              )}
+            </p>
+            <p className="font-mono text-xs tabular-nums text-slate-300/70">
+              {busiestDay.events.toLocaleString("pt-BR")} eventos
+            </p>
+          </div>
+        ) : null}
+      </div>
       {activity.days.length > 0 ? (
-        <ul className="mt-5 space-y-3">
-          {activity.days.map(({ date, events }) => (
-            <li
-              className="flex items-center justify-between gap-4 border-b border-foreground/10 pb-2"
-              key={date}
-            >
-              <time dateTime={date}>
-                {new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(
-                  new Date(`${date}T00:00:00Z`),
-                )}
-              </time>
-              <span className="font-mono text-sm text-zinc-500">
-                {events} eventos
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold text-white">Seu ritmo por dia da semana</h2>
+              <span className="text-xs text-slate-300/60">horário UTC</span>
+            </div>
+            <ul className="grid grid-cols-4 gap-3 sm:grid-cols-7">
+              {weekdayLabels.map((label, weekday) => {
+                const count = weekdayCounts[weekday];
+                const height = busiestWeekdayCount > 0
+                  ? Math.max(6, (count / busiestWeekdayCount) * 100)
+                  : 6;
+
+                return (
+                  <li
+                    aria-label={`${label}: ${count.toLocaleString("pt-BR")} eventos públicos recentes`}
+                    className="flex min-w-0 flex-col items-center gap-2"
+                    key={label}
+                  >
+                    <div className="flex h-24 w-full items-end justify-center rounded-xl bg-slate-950/60 p-2 sm:h-28">
+                      <span
+                        aria-hidden="true"
+                        className={`w-full max-w-8 rounded-t-lg bg-gradient-to-t ${count === busiestWeekdayCount && count > 0 ? "from-violet-600 via-fuchsia-500 to-cyan-300" : "from-violet-800 to-cyan-600"}`}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-300/75">{label}</span>
+                    <span className="font-mono text-[0.65rem] tabular-nums text-slate-400">
+                      {count.toLocaleString("pt-BR")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 text-xs leading-5 text-slate-400">
+              Dias com mais atividade entre os eventos públicos recentes.
+            </p>
+          </div>
+          <details className="mt-4 rounded-2xl border border-white/10 bg-slate-950/35 p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-200 marker:text-violet-300">
+              Ver dias ativos ({activity.days.length})
+            </summary>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {activity.days.map(({ date, events }) => (
+                <li
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 text-sm"
+                  key={date}
+                >
+                  <time className="text-slate-300/75" dateTime={date}>
+                    {new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "numeric", month: "short" }).format(
+                      new Date(`${date}T00:00:00Z`),
+                    )}
+                  </time>
+                  <span className="font-mono text-xs tabular-nums text-slate-400">
+                    {events.toLocaleString("pt-BR")} eventos
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
       ) : (
-        <p className="mt-4 text-sm leading-6 text-zinc-500">
+        <p className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6 text-slate-300/70">
           A API não retornou eventos públicos recentes para este perfil. Isso
           não significa que não houve atividade.
         </p>
       )}
-      <p className="mt-5 border-t border-foreground/10 pt-4 text-xs leading-5 text-zinc-500">
-        A GitHub API fornece eventos públicos de uma janela recente de até 30
-        dias e no máximo 300 registros. Estes dados não representam o histórico
-        completo do ano.
+      {activity.limitReached ? (
+        <p className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/5 px-4 py-3 text-xs leading-5 text-amber-100/75">
+          A API retornou o máximo de 300 eventos; a janela pode estar incompleta.
+        </p>
+      ) : null}
+      <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
+        A API mostra até 300 eventos públicos dos últimos 30 dias; isso não
+        representa o ano inteiro.
       </p>
     </section>
   );
@@ -233,18 +330,21 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <NumbersStory wrapped={wrapped} />
       <DataPanel>
-        <p className="font-semibold">
+        <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-violet-200/75">
+          Em destaque
+        </p>
+        <p className="mt-3 text-xl font-bold tracking-tight text-white sm:text-2xl">
           {metrics.featuredRepository
             ? `Projeto em destaque: ${metrics.featuredRepository.fullName}`
             : "Nenhum repositório público foi retornado."}
         </p>
-        <p className="mt-2 text-sm leading-6 text-zinc-500">
-          Foram identificadas {metrics.topLanguages.length} linguagens com dados
-          de código no retrato do perfil. A atividade pública recente é mostrada
-          em uma story separada e não cobre o ano inteiro.
+        <p className="mt-3 text-sm leading-6 text-slate-300/70">
+          {metrics.topLanguages.length} linguagens aparecem nos repositórios
+          consultados. O ritmo da story anterior mostra atividade recente, não o
+          ano inteiro.
         </p>
       </DataPanel>
       <ReactionControls
@@ -257,12 +357,14 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
         username={wrapped.profile.login}
         year={wrapped.year}
       />
-      <Link
-        className="inline-flex min-h-11 min-w-56 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/10 px-5 py-3 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-500/15 focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-violet-300"
-        href={`/${encodeURIComponent(wrapped.profile.login)}/compartilhar`}
-      >
-        Compartilhar Wrapped
-      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          className="inline-flex min-h-11 min-w-56 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-r from-violet-500/20 to-cyan-500/15 px-5 py-3 text-sm font-semibold text-violet-100 transition-colors hover:border-violet-200/50 hover:from-violet-500/30 hover:to-cyan-500/25 focus-visible:outline-2 focus-visible:outline-offset-4"
+          href={`/${encodeURIComponent(wrapped.profile.login)}/compartilhar`}
+        >
+          Compartilhar Wrapped
+        </Link>
+      </div>
       <p className="text-center">
         <Link
           className="inline-flex min-h-9 items-center px-2 text-sm text-zinc-500 underline decoration-foreground/20 underline-offset-4 transition-colors hover:text-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -277,25 +379,27 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
 
 function MetricCard({ label, value }: { label: string; value: number }) {
   return (
-    <DataPanel>
-      <p className="font-mono text-2xl font-bold">
+    <section className="relative isolate overflow-hidden rounded-3xl border border-violet-300/15 bg-gradient-to-br from-slate-950 via-[#19102f] to-[#0d1b36] p-5 text-slate-100 shadow-lg shadow-violet-950/20 sm:p-6">
+      <span aria-hidden="true" className="absolute -right-8 -top-10 -z-10 size-28 rounded-full bg-violet-500/15 blur-3xl" />
+      <p className="font-mono text-4xl font-black leading-none tracking-tight tabular-nums text-white sm:text-5xl">
         {value.toLocaleString("pt-BR")}
       </p>
-      <p className="mt-2 text-sm text-zinc-500">{label}</p>
-    </DataPanel>
+      <p className="mt-4 text-[0.65rem] font-semibold uppercase leading-5 tracking-[0.12em] text-slate-300/65 sm:text-xs">
+        {label}
+      </p>
+    </section>
   );
 }
 
 function SnapshotNotice({ generatedAt, year }: { generatedAt: string; year: number }) {
   return (
-    <aside className="rounded-2xl border border-violet-300/30 bg-violet-500/5 px-5 py-4">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-violet-500">
-        Estado do perfil no momento da consulta
+    <aside className="rounded-2xl border border-violet-300/15 bg-gradient-to-r from-violet-500/[0.08] to-cyan-500/[0.05] px-4 py-4 sm:px-5">
+      <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-violet-200/80">
+        Seu perfil na consulta
       </p>
-      <p className="mt-2 text-sm leading-6 text-zinc-500">
-        Os números, linguagens e repositórios abaixo são o retrato salvo em{" "}
-        {formatSnapshotDate(generatedAt)}. O ano {year} é somente a referência
-        desta edição; estes dados não são um histórico anual.
+      <p className="mt-2 text-sm leading-6 text-slate-300/70">
+        Estes dados refletem o perfil em {formatSnapshotDate(generatedAt)}; não
+        são um histórico do ano {year}.
       </p>
     </aside>
   );
@@ -311,7 +415,7 @@ function formatSnapshotDate(value: string) {
 
 function DataPanel({ children }: { children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/10 to-cyan-400/10 p-6 sm:p-8">
+    <section className="rounded-3xl border border-violet-300/15 bg-gradient-to-br from-slate-950 via-[#17112c] to-[#0d1a33] p-5 text-slate-100 shadow-lg shadow-violet-950/15 sm:p-7">
       {children}
     </section>
   );
