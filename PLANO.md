@@ -242,4 +242,4 @@ O projeto foi finalizado com os seguintes entregáveis:
 
 - **Repositório:** https://github.com/MylenaDuartee/github-wrapped
 - **Aplicação:** https://github-wrapped-ten-gamma.vercel.app/
-- **Vídeo:** https://youtu.be/39HDF_yPKv0
+- **Vídeo:** https://youtu.be/HV6pHS5x4Do

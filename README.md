@@ -10,7 +10,7 @@ A experiência é apresentada em cinco stories navegáveis, com possibilidade de
 
 - **Aplicação:** [GitHub Wrapped](https://github-wrapped-ten-gamma.vercel.app/)
 - **Repositório:** [GitHub](https://github.com/MylenaDuartee/github-wrapped)
-- **Vídeo de apresentação:** [Assistir no YouTube](https://youtu.be/39HDF_yPKv0)
+- **Vídeo de apresentação:** [Assistir no YouTube](https://youtu.be/HV6pHS5x4Do)
 
 ## Funcionalidades
 
