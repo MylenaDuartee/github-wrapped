@@ -184,15 +184,13 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 
 **Andamento concluído:** o `README.md` foi revisado, mantém o mapa dos 10 recursos, apresenta instruções de instalação/configuração/execução e agora contém os links de entrega fornecidos. A revisão da documentação também conferiu a presença e coerência de `supabase/schema.sql`, as três variáveis sem valores em `.env.example` e a regra do `.gitignore` que protege `.env.local`. A aplicação foi publicada na Vercel e o vídeo foi gravado e publicado no YouTube como não listado, conforme informado para esta etapa.
 
-**Links registrados:** repositório `https://github.com/MylenaDuartee/github-wrapped`; aplicação `https://github-wrapped-ten-gamma.vercel.app/`; vídeo não listado `https://youtu.be/39HDF_yPKv0`.
+**Links registrados:** repositório `https://github.com/MylenaDuartee/github-wrapped`; aplicação `https://github-wrapped-ten-gamma.vercel.app/`; vídeo `https://youtu.be/39HDF_yPKv0`.
 
 **Verificações desta atualização:** `npm.cmd run lint` passou. A primeira execução de `npm.cmd run build` falhou porque a rede do ambiente não alcançou Google Fonts para baixar Geist e Geist Mono; repetido com acesso à rede, o build passou, incluindo TypeScript e geração das rotas. `git diff --check` passou; o Git apresentou apenas avisos de conversão LF/CRLF nos arquivos Markdown. Não foi realizada nesta etapa uma verificação funcional da aplicação publicada; os links foram registrados conforme fornecidos. As limitações de testes ponta a ponta da Etapa 12 permanecem descritas no README.
 
-**A confirmar:** envio dos links pelo Google Classroom. Essa atividade não foi informada como concluída.
+**Verificação e commit:** revisão documental concluída, verificações automatizadas aprovadas e alterações registradas no commit 40b5992.
 
-**Verificação e commit:** a revisão documental e os checks desta atualização foram concluídos. O commit final não foi realizado e permanece pendente de autorização.
-
-**Aprendizado:** pendente. Registrar com minhas próprias palavras após concluir a entrega e refletir sobre a documentação, publicação e apresentação.
+**Aprendizado:** Aprendi que a documentação e a apresentação são partes importantes da entrega de um projeto. Além de desenvolver funcionalidades, é necessário explicar as decisões técnicas, registrar limitações e organizar as instruções para que outras pessoas consigam compreender e executar a aplicação.
 
 ## Conferência dos 10 recursos obrigatórios do Next.js
 
@@ -224,15 +222,22 @@ O desenvolvimento seguirá o `AGENTS.md`: antes de implementar cada recurso, con
 ## Integrações, segurança e limites
 
 - GitHub API: consultar perfil, repositórios públicos e eventos públicos. O token pessoal, se configurado, será enviado somente no servidor e nunca terá prefixo `NEXT_PUBLIC_`. Sem token, considerar o limite documentado no enunciado de 60 requisições por hora; com token pessoal, 5.000 por hora.
-- Supabase: usar o banco em nuvem diretamente pelo Next.js, sem backend separado. As métricas serão calculadas ao gerar o Wrapped e salvas no campo JSON (`jsonb` no Postgres); as reações ficam em tabela própria. As páginas lerão os dados persistidos.
+- Supabase: usar o banco em nuvem diretamente pelo Next.js, sem backend separado. As métricas são calculadas durante a geração do Wrapped e persistidas no campo JSONB do PostgreSQL; as reações são armazenadas em uma tabela própria. As páginas consultam os dados persistidos.
 - Variáveis de ambiente: `GITHUB_TOKEN`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY` ficam apenas no servidor, em `.env.local` no desenvolvimento e nas variáveis de produção da Vercel. Nenhuma chave secreta será enviada ao navegador ou commitada.
 - Eventos do GitHub: a tela de ritmo indicará que a API fornece apenas os últimos 30 dias e até 300 eventos.
 - Vercel: publicar o Next.js e conectá-lo ao Supabase com as variáveis de produção configuradas.
 
 ## Entregáveis
 
-- Repositório público no GitHub com o código, este `PLANO.md` e o script do banco em `supabase/schema.sql` ou equivalente.
-- `README.md` com instruções para rodar localmente, variáveis necessárias e tabela requisito/arquivo(s) dos 10 recursos.
-- Aplicação ativa e pública na Vercel, funcionando com banco em nuvem.
-- Vídeo no YouTube, público ou não listado, com até cinco minutos, narrado pela estudante e centrado em sua avaliação crítica do Next.js, usando o app como evidência.
-- Links do repositório, da aplicação e do vídeo enviados pelo Google Classroom até 16/12/2026, conforme o enunciado.
+O projeto foi finalizado com os seguintes entregáveis:
+
+- Repositório público no GitHub, contendo o código-fonte, o `PLANO.md` e o script do banco em `supabase/schema.sql`.
+- `README.md` com instruções de instalação, configuração e execução, além do mapeamento dos 10 recursos obrigatórios do Next.js.
+- Aplicação publicada na Vercel, integrada ao Supabase.
+- Vídeo de apresentação publicado no YouTube como não listado, com duração inferior a cinco minutos e avaliação crítica da experiência com Next.js.
+
+### Links de entrega
+
+- **Repositório:** https://github.com/MylenaDuartee/github-wrapped
+- **Aplicação:** https://github-wrapped-ten-gamma.vercel.app/
+- **Vídeo:** https://youtu.be/39HDF_yPKv0
