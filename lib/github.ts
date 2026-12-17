@@ -174,13 +174,11 @@ export type GitHubRepositorySnapshot = {
   description: string | null;
   stars: number;
   language: string | null;
-  size: number;
 };
 
 export type GitHubSnapshot = {
   profile: GitHubProfileSnapshot;
   repositories: GitHubRepositorySnapshot[];
-  languagesByRepository: Array<Record<string, number>>;
   publicEvents: Array<{ createdAt: string }>;
 };
 
@@ -374,7 +372,6 @@ function validateRepositories(value: unknown): GitHubRepositorySnapshot[] {
       description,
       stargazers_count: stars,
       language,
-      size,
     } = item;
 
     if (
@@ -394,22 +391,8 @@ function validateRepositories(value: unknown): GitHubRepositorySnapshot[] {
       description,
       stars: readNumber(stars, "stargazers_count"),
       language,
-      size: readNumber(size, "size"),
     }];
   });
-}
-
-function validateLanguages(value: unknown): Record<string, number> {
-  if (!isRecord(value)) {
-    throw new GitHubApiError("A GitHub API retornou dados de linguagens inválidos.");
-  }
-
-  return Object.fromEntries(
-    Object.entries(value).map(([language, bytes]) => [
-      language,
-      readNumber(bytes, `languages.${language}`),
-    ]),
-  );
 }
 
 function validateEvents(value: unknown): Array<{ createdAt: string }> {
@@ -468,66 +451,6 @@ async function fetchUserRepositories(username: string) {
   }
 }
 
-async function mapWithConcurrency<T, R>(
-  values: T[],
-  concurrency: number,
-  callback: (value: T) => Promise<R>,
-) {
-  const results = new Array<R>(values.length);
-  let nextIndex = 0;
-  let firstError: unknown;
-
-  const workers = Array.from(
-    { length: Math.min(concurrency, values.length) },
-    async () => {
-      while (nextIndex < values.length && firstError === undefined) {
-        const index = nextIndex;
-        nextIndex += 1;
-
-        try {
-          results[index] = await callback(values[index]);
-        } catch (error) {
-          firstError = error;
-        }
-      }
-    },
-  );
-
-  await Promise.all(workers);
-
-  if (firstError !== undefined) {
-    throw firstError;
-  }
-
-  return results;
-}
-
-async function fetchRepositoryLanguages(
-  username: string,
-  repositories: GitHubRepositorySnapshot[],
-) {
-  // Empty repositories cannot contain language bytes, so they need no lookup.
-  // Keep repositories with language=null: the languages endpoint remains the
-  // source of truth for the exact byte totals.
-  const repositoriesWithLanguage = repositories.filter(
-    (repository) => repository.size > 0,
-  );
-
-  return mapWithConcurrency(repositoriesWithLanguage, 4, async (repository) => {
-    const [owner, name] = repository.fullName.split("/");
-
-    if (!owner || !name) {
-      throw new GitHubApiError("A GitHub API retornou o nome completo de repositório inválido.");
-    }
-
-    const result = await requestJson<unknown>(
-      `/repos/${encodeURIComponent(owner || username)}/${encodeURIComponent(name)}/languages`,
-    );
-
-    return validateLanguages(result.data);
-  });
-}
-
 async function fetchRecentPublicEvents(username: string) {
   const events: Array<{ createdAt: string }> = [];
   const maxPages = MAX_PUBLIC_EVENTS / PER_PAGE;
@@ -556,12 +479,7 @@ async function fetchGitHubSnapshotUncached(
     fetchUserRepositories(profile.login),
     fetchRecentPublicEvents(profile.login),
   ]);
-  const languagesByRepository = await fetchRepositoryLanguages(
-    profile.login,
-    repositories,
-  );
-
-  return { profile, repositories, languagesByRepository, publicEvents };
+  return { profile, repositories, publicEvents };
 }
 
 type CachedGitHubSnapshot =

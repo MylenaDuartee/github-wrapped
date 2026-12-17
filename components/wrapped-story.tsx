@@ -67,7 +67,11 @@ export async function WrappedStory({ username, story }: WrappedStoryProps) {
 
       {story === "numeros" ? <NumbersStory wrapped={wrapped} /> : null}
       {story === "linguagens" ? (
-        <LanguagesStory languages={wrapped.metrics.topLanguages} totalBytes={wrapped.metrics.totalLanguageBytes} />
+        <LanguagesStory
+          languages={wrapped.metrics.primaryLanguages}
+          repositoryCount={wrapped.metrics.languageRepositoryCount}
+          username={wrapped.profile.login}
+        />
       ) : null}
       {story === "destaque" ? (
         <FeaturedRepositoryStory wrapped={wrapped} />
@@ -100,16 +104,33 @@ function NumbersStory({ wrapped }: { wrapped: WrappedData }) {
 
 function LanguagesStory({
   languages,
-  totalBytes,
+  repositoryCount,
+  username,
 }: {
-  languages: WrappedLanguageMetric[];
-  totalBytes: number;
+  languages?: WrappedLanguageMetric[];
+  repositoryCount?: number;
+  username: string;
 }) {
+  if (!languages || repositoryCount === undefined) {
+    return (
+      <DataPanel>
+        <p className="text-sm leading-6 text-slate-300/75">
+          Esta edição foi gerada em um formato anterior. Atualize os dados no resumo para ver as linguagens principais por repositório.
+        </p>
+        <Link
+          className="mt-4 inline-flex min-h-10 items-center rounded-full border border-violet-300/25 px-4 text-sm font-semibold text-violet-100 transition-colors hover:bg-violet-400/10"
+          href={`/${encodeURIComponent(username)}/resumo`}
+        >
+          Ir para atualização
+        </Link>
+      </DataPanel>
+    );
+  }
+
   return (
     <DataPanel>
       <p className="mb-7 max-w-2xl text-sm leading-6 text-slate-300/70">
-        Proporção de bytes de código nos repositórios públicos consultados. Não
-        representa o uso de linguagens ao longo do ano.
+        Linguagem principal em cada repositório público consultado. A proporção considera os {repositoryCount.toLocaleString("pt-BR")} repositórios.
       </p>
       {languages.length > 0 ? (
         <ul className="space-y-3">
@@ -123,19 +144,17 @@ function LanguagesStory({
                   {language.name}
                 </span>
                 <span className="font-mono text-sm tabular-nums text-slate-300/75">
-                  {formatBytes(language.bytes)}
+                  {language.repositoryCount.toLocaleString("pt-BR")} {language.repositoryCount === 1 ? "repositório" : "repositórios"} · {(language.proportion * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
                 </span>
               </div>
               <div
-                aria-label={`${language.name}: ${formatBytes(language.bytes)} de código`}
+                aria-label={`${language.name}: ${language.repositoryCount} repositórios, ${(language.proportion * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
                 className="h-3 overflow-hidden rounded-full bg-white/10"
                 role="img"
               >
                 <span
                   className={`block h-full rounded-full bg-gradient-to-r ${index === 0 ? "from-violet-400 via-fuchsia-400 to-cyan-300" : "from-violet-600 to-cyan-500"}`}
-                  style={{
-                    width: `${Math.max(2, (language.bytes / totalBytes) * 100)}%`,
-                  }}
+                  style={{ width: `${Math.max(2, language.proportion * 100)}%` }}
                 />
               </div>
             </li>
@@ -143,13 +162,12 @@ function LanguagesStory({
         </ul>
       ) : (
         <p className="text-sm leading-6 text-slate-300/70">
-          Sem dados de linguagens para os repositórios públicos consultados.
+          Nenhum repositório público consultado informou uma linguagem principal.
         </p>
       )}
     </DataPanel>
   );
 }
-
 function FeaturedRepositoryStory({ wrapped }: { wrapped: WrappedData }) {
   const repository = wrapped.metrics.featuredRepository;
 
@@ -205,7 +223,7 @@ function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
     weekdayCounts[weekday] += events;
   }
 
-  const busiestWeekdayCount = Math.max(...weekdayCounts);
+  const busiestWeekdayCount = Math.max(0, ...weekdayCounts);
   const busiestDay = activity.days.reduce<(typeof activity.days)[number] | null>(
     (current, day) => (!current || day.events > current.events ? day : current),
     null,
@@ -241,6 +259,30 @@ function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
           </div>
         ) : null}
       </div>
+      {activity.busiestWeekdays === undefined || activity.busiestTimeRanges === undefined ? (
+        <p className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm leading-6 text-amber-100/80">
+          Esta edição foi gerada em um formato anterior. Atualize os dados no resumo para ver os picos de atividade em UTC.
+        </p>
+      ) : (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <ActivityPeakCard
+            title="Dia da semana com mais eventos · UTC"
+            empty={activity.publicEvents === 0}
+            values={activity.busiestWeekdays.map(({ weekday, events }) => ({
+              label: weekdayLabels[weekday],
+              events,
+            }))}
+          />
+          <ActivityPeakCard
+            title="Faixa horária com mais eventos · UTC"
+            empty={activity.publicEvents === 0}
+            values={activity.busiestTimeRanges.map(({ range, events }) => ({
+              label: range,
+              events,
+            }))}
+          />
+        </div>
+      )}
       {activity.days.length > 0 ? (
         <>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
@@ -322,6 +364,40 @@ function RhythmStory({ activity }: { activity: WrappedActivityMetric }) {
   );
 }
 
+function ActivityPeakCard({
+  title,
+  values,
+  empty,
+}: {
+  title: string;
+  values: Array<{ label: string; events: number }>;
+  empty: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-violet-200/15 bg-violet-400/[0.06] p-4">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-violet-100/70">
+        {title}
+      </p>
+      {empty ? (
+        <p className="mt-3 text-sm text-slate-300/70">Sem eventos para identificar um pico.</p>
+      ) : values.length > 0 ? (
+        <ul className="mt-3 space-y-2">
+          {values.map(({ label, events }) => (
+            <li className="flex items-baseline justify-between gap-3" key={label}>
+              <span className="font-semibold capitalize text-white">{label}</span>
+              <span className="shrink-0 font-mono text-sm tabular-nums text-cyan-100">
+                {events.toLocaleString("pt-BR")} {events === 1 ? "evento" : "eventos"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-slate-300/70">Sem pico identificável.</p>
+      )}
+    </div>
+  );
+}
+
 async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
   const { metrics } = wrapped;
   const reactionCounts = await findReactionCounts(
@@ -342,9 +418,9 @@ async function SummaryStory({ wrapped }: { wrapped: WrappedData }) {
             : "Nenhum repositório público foi retornado."}
         </p>
         <p className="mt-3 text-sm leading-6 text-slate-300/70">
-          {metrics.topLanguages.length} linguagens aparecem nos repositórios
-          consultados. O ritmo da story anterior mostra atividade recente, não o
-          ano inteiro.
+          {metrics.primaryLanguages
+            ? `${metrics.primaryLanguages.length} linguagens em destaque nos repositórios consultados.`
+            : "Atualize esta edição para ver as linguagens por repositório."} O ritmo da story anterior mostra atividade recente, não o ano inteiro.
         </p>
       </DataPanel>
       <ReactionControls
@@ -419,21 +495,4 @@ function DataPanel({ children }: { children: ReactNode }) {
       {children}
     </section>
   );
-}
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) {
-    return `${bytes} bytes`;
-  }
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`;
 }

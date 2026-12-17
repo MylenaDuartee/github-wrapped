@@ -1,8 +1,18 @@
 import "server-only";
 
-import type { GitHubSnapshot } from "@/lib/github";
+import type {
+  GitHubRepositorySnapshot,
+  GitHubSnapshot,
+} from "@/lib/github";
 
 export type WrappedLanguageMetric = {
+  name: string;
+  repositoryCount: number;
+  proportion: number;
+};
+
+/** Previous JSONB format, accepted only to keep existing Wrapped records readable. */
+export type LegacyWrappedLanguageMetric = {
   name: string;
   bytes: number;
 };
@@ -15,9 +25,17 @@ export type WrappedRepositoryMetric = {
   stars: number;
 };
 
+export type WrappedWeekdayPeak = { weekday: number; events: number };
+export type WrappedTimeRange = "madrugada" | "manhã" | "tarde" | "noite";
+export type WrappedTimeRangePeak = { range: WrappedTimeRange; events: number };
+
 export type WrappedActivityMetric = {
   publicEvents: number;
   days: Array<{ date: string; events: number }>;
+  /** Absent only in records generated with the previous JSONB format. */
+  busiestWeekdays?: WrappedWeekdayPeak[];
+  /** Absent only in records generated with the previous JSONB format. */
+  busiestTimeRanges?: WrappedTimeRangePeak[];
   windowDays: 30;
   maxEvents: 300;
   limitReached: boolean;
@@ -36,31 +54,107 @@ export type WrappedData = {
     publicRepositories: number;
     followers: number;
     starsReceived: number;
-    totalLanguageBytes: number;
-    topLanguages: WrappedLanguageMetric[];
+    /** New primary-language format. Missing in old records until refreshed. */
+    primaryLanguages?: WrappedLanguageMetric[];
+    languageRepositoryCount?: number;
+    /** Legacy byte totals retained for reading existing JSONB only. */
+    totalLanguageBytes?: number;
+    topLanguages?: LegacyWrappedLanguageMetric[];
     featuredRepository: WrappedRepositoryMetric | null;
     activity: WrappedActivityMetric;
   };
 };
+
+export function calculatePrimaryLanguages(
+  repositories: Pick<GitHubRepositorySnapshot, "language">[],
+): { languages: WrappedLanguageMetric[]; repositoryCount: number } {
+  const counts = new Map<string, number>();
+
+  for (const repository of repositories) {
+    if (repository.language) {
+      counts.set(repository.language, (counts.get(repository.language) ?? 0) + 1);
+    }
+  }
+
+  const languages = [...counts.entries()]
+    .map(([name, repositoryCount]) => ({
+      name,
+      repositoryCount,
+      proportion: repositories.length > 0 ? repositoryCount / repositories.length : 0,
+    }))
+    .sort(
+      (left, right) =>
+        right.repositoryCount - left.repositoryCount || left.name.localeCompare(right.name),
+    )
+    .slice(0, 5);
+
+  return { languages, repositoryCount: repositories.length };
+}
+
+const TIME_RANGES: Array<{ range: WrappedTimeRange; start: number; end: number }> = [
+  { range: "madrugada", start: 0, end: 6 },
+  { range: "manhã", start: 6, end: 12 },
+  { range: "tarde", start: 12, end: 18 },
+  { range: "noite", start: 18, end: 24 },
+];
+
+export function calculateActivityMetrics(
+  events: Array<{ createdAt: string }>,
+): Pick<WrappedActivityMetric, "publicEvents" | "days" | "busiestWeekdays" | "busiestTimeRanges" | "limitReached"> {
+  const weekdayCounts = Array.from({ length: 7 }, () => 0);
+  const timeRangeCounts = TIME_RANGES.map(() => 0);
+  const dailyCounts = new Map<string, number>();
+
+  for (const event of events) {
+    const timestamp = new Date(event.createdAt);
+    if (Number.isNaN(timestamp.getTime())) continue;
+
+    const date = timestamp.toISOString().slice(0, 10);
+    const weekday = timestamp.getUTCDay();
+    const hour = timestamp.getUTCHours();
+    const rangeIndex = TIME_RANGES.findIndex(
+      ({ start, end }) => hour >= start && hour < end,
+    );
+
+    dailyCounts.set(date, (dailyCounts.get(date) ?? 0) + 1);
+    weekdayCounts[weekday] += 1;
+    if (rangeIndex >= 0) timeRangeCounts[rangeIndex] += 1;
+  }
+
+  const peakWeekdayCount = Math.max(0, ...weekdayCounts);
+  const peakTimeRangeCount = Math.max(0, ...timeRangeCounts);
+  const busiestWeekdays = peakWeekdayCount > 0
+    ? weekdayCounts.flatMap((count, weekday) =>
+        count === peakWeekdayCount ? [{ weekday, events: count }] : [],
+      )
+    : [];
+  const busiestTimeRanges = peakTimeRangeCount > 0
+    ? TIME_RANGES.flatMap(({ range }, index) =>
+        timeRangeCounts[index] === peakTimeRangeCount
+          ? [{ range, events: timeRangeCounts[index] }]
+          : [],
+      )
+    : [];
+  const days = [...dailyCounts.entries()]
+    .map(([date, count]) => ({ date, events: count }))
+    .sort((left, right) => left.date.localeCompare(right.date));
+
+  return {
+    publicEvents: events.length,
+    days,
+    busiestWeekdays,
+    busiestTimeRanges,
+    limitReached: events.length === 300,
+  };
+}
 
 export function calculateWrappedData(
   snapshot: GitHubSnapshot,
   year: number,
   generatedAt: string,
 ): WrappedData {
-  const languageBytes = new Map<string, number>();
-
-  for (const repositoryLanguages of snapshot.languagesByRepository) {
-    for (const [language, bytes] of Object.entries(repositoryLanguages)) {
-      languageBytes.set(language, (languageBytes.get(language) ?? 0) + bytes);
-    }
-  }
-
-  const topLanguages = [...languageBytes.entries()]
-    .map(([name, bytes]) => ({ name, bytes }))
-    .sort((left, right) => right.bytes - left.bytes || left.name.localeCompare(right.name))
-    .slice(0, 5);
-
+  const { languages: primaryLanguages, repositoryCount: languageRepositoryCount } =
+    calculatePrimaryLanguages(snapshot.repositories);
   const featuredRepository = snapshot.repositories.reduce<WrappedRepositoryMetric | null>(
     (featured, repository) => {
       if (!featured || repository.stars > featured.stars) {
@@ -77,17 +171,7 @@ export function calculateWrappedData(
     },
     null,
   );
-
-  const eventCounts = new Map<string, number>();
-
-  for (const event of snapshot.publicEvents) {
-    const date = event.createdAt.slice(0, 10);
-    eventCounts.set(date, (eventCounts.get(date) ?? 0) + 1);
-  }
-
-  const days = [...eventCounts.entries()]
-    .map(([date, events]) => ({ date, events }))
-    .sort((left, right) => left.date.localeCompare(right.date));
+  const activity = calculateActivityMetrics(snapshot.publicEvents);
 
   return {
     profile: {
@@ -105,18 +189,13 @@ export function calculateWrappedData(
         (total, repository) => total + repository.stars,
         0,
       ),
-      totalLanguageBytes: [...languageBytes.values()].reduce(
-        (total, bytes) => total + bytes,
-        0,
-      ),
-      topLanguages,
+      primaryLanguages,
+      languageRepositoryCount,
       featuredRepository,
       activity: {
-        publicEvents: snapshot.publicEvents.length,
-        days,
+        ...activity,
         windowDays: 30,
         maxEvents: 300,
-        limitReached: snapshot.publicEvents.length === 300,
       },
     },
   };
@@ -130,7 +209,29 @@ function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-/** Validates the JSONB payload before it is used by a Server Component. */
+function isValidPrimaryLanguages(value: unknown): value is WrappedLanguageMetric[] {
+  return Array.isArray(value) && value.every(
+    (language) =>
+      isRecord(language) &&
+      typeof language.name === "string" &&
+      isNonNegativeNumber(language.repositoryCount) &&
+      typeof language.proportion === "number" &&
+      Number.isFinite(language.proportion) &&
+      language.proportion >= 0 &&
+      language.proportion <= 1,
+  );
+}
+
+function isValidLegacyLanguages(value: unknown): value is LegacyWrappedLanguageMetric[] {
+  return Array.isArray(value) && value.every(
+    (language) =>
+      isRecord(language) &&
+      typeof language.name === "string" &&
+      isNonNegativeNumber(language.bytes),
+  );
+}
+
+/** Validates current and previous JSONB payloads without rejecting old saved Wrappeds. */
 export function isWrappedData(value: unknown): value is WrappedData {
   if (!isRecord(value) || !isRecord(value.profile) || !isRecord(value.metrics)) {
     return false;
@@ -139,6 +240,28 @@ export function isWrappedData(value: unknown): value is WrappedData {
   const profile = value.profile;
   const metrics = value.metrics;
   const activity = metrics.activity;
+  const hasCurrentLanguages =
+    isValidPrimaryLanguages(metrics.primaryLanguages) &&
+    isNonNegativeNumber(metrics.languageRepositoryCount);
+  const hasLegacyLanguages =
+    isNonNegativeNumber(metrics.totalLanguageBytes) &&
+    isValidLegacyLanguages(metrics.topLanguages);
+  const validWeekdayPeaks = !isRecord(activity) ? false : (
+    activity.busiestWeekdays === undefined ||
+    (Array.isArray(activity.busiestWeekdays) && activity.busiestWeekdays.every(
+      (peak) => isRecord(peak) && Number.isInteger(peak.weekday) &&
+        Number(peak.weekday) >= 0 && Number(peak.weekday) <= 6 &&
+        isNonNegativeNumber(peak.events),
+    ))
+  );
+  const validTimeRangePeaks = !isRecord(activity) ? false : (
+    activity.busiestTimeRanges === undefined ||
+    (Array.isArray(activity.busiestTimeRanges) && activity.busiestTimeRanges.every(
+      (peak) => isRecord(peak) &&
+        ["madrugada", "manhã", "tarde", "noite"].includes(String(peak.range)) &&
+        isNonNegativeNumber(peak.events),
+    ))
+  );
 
   return (
     typeof profile.login === "string" &&
@@ -150,14 +273,7 @@ export function isWrappedData(value: unknown): value is WrappedData {
     isNonNegativeNumber(metrics.publicRepositories) &&
     isNonNegativeNumber(metrics.followers) &&
     isNonNegativeNumber(metrics.starsReceived) &&
-    isNonNegativeNumber(metrics.totalLanguageBytes) &&
-    Array.isArray(metrics.topLanguages) &&
-    metrics.topLanguages.every(
-      (language) =>
-        isRecord(language) &&
-        typeof language.name === "string" &&
-        isNonNegativeNumber(language.bytes),
-    ) &&
+    (hasCurrentLanguages || hasLegacyLanguages) &&
     (metrics.featuredRepository === null ||
       (isRecord(metrics.featuredRepository) &&
         typeof metrics.featuredRepository.name === "string" &&
@@ -175,6 +291,8 @@ export function isWrappedData(value: unknown): value is WrappedData {
         typeof day.date === "string" &&
         isNonNegativeNumber(day.events),
     ) &&
+    validWeekdayPeaks &&
+    validTimeRangePeaks &&
     activity.windowDays === 30 &&
     activity.maxEvents === 300 &&
     typeof activity.limitReached === "boolean"

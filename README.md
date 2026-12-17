@@ -122,15 +122,15 @@ A aplicação foi desenvolvida colocando em prática dez recursos e conceitos do
 
 As informações de seguidores, repositórios públicos, estrelas, linguagens e repositório em destaque representam o estado do perfil no momento da consulta. Portanto, não correspondem necessariamente ao histórico do ano indicado no Wrapped.
 
-A atividade utiliza eventos públicos recentes da API do GitHub, que disponibiliza no máximo 300 eventos em uma janela de até 30 dias. Por esse motivo, ela não representa o histórico anual completo.
+A atividade utiliza eventos públicos recentes da API do GitHub, que disponibiliza no máximo 300 eventos em uma janela de até 30 dias. Por esse motivo, ela não representa o histórico anual completo. A story de ritmo também apresenta o dia da semana e a faixa horária com maior atividade, calculados a partir dos timestamps completos em UTC. Em caso de empate, todos os vencedores e suas contagens são mostrados.
 
-A aplicação diferencia essas informações para evitar apresentar dados recentes como se fossem um histórico anual.
+A aplicação diferencia essas informações para evitar apresentar dados recentes como se fossem um histórico anual. Wrappeds salvos no formato JSONB anterior continuam legíveis; as stories de linguagens e ritmo orientam a atualizar os dados para obter as novas métricas. A atualização consulta novamente o GitHub e persiste o formato novo, sem alteração do schema SQL.
 
 ### Limites da API
 
 A REST API do GitHub possui limites de requisições. Sem autenticação, a cota primária é de 60 requisições por hora; com autenticação pessoal, normalmente é de 5.000.
 
-A consulta de linguagens é realizada por repositório, o que pode aumentar a quantidade de requisições conforme o perfil pesquisado.
+A linguagem principal é lida do campo language na listagem paginada de repositórios públicos. As cinco linguagens mais frequentes são classificadas pela quantidade de repositórios em que aparecem como linguagem principal; a proporção considera o total de repositórios públicos consultados. Não são feitas chamadas adicionais ao endpoint de linguagens por repositório.
 
 Quando ocorre uma falha ou limite de requisições, a aplicação informa a limitação e evita salvar métricas parciais.
 
